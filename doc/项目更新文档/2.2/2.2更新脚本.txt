@@ -1,0 +1,33 @@
+1. 数据库表结构同步，同步算法配置表（算法分类 t_model_proc_node_classify、算法节点 t_model_proc_node_type、算法参数配置 t_node_config_template），公式计算函数配置表（t_model_formula_function）
+2. clickhouse更新日志数据表结构(如果是集群，每个节点都得执行)
+ALTER table ai_model_test.t_model_proc_log modify TTL create_time + INTERVAL 3 MONTH
+
+3.修改结构
+ALTER TABLE `ai_model`.`t_mete_analysis_scheme` ADD COLUMN `parent_id` bigint(20) NULL DEFAULT 0 COMMENT '父节点ID（0表示根目录）' AFTER `tenant_id`;
+
+ALTER TABLE `ai_model`.`t_mete_analysis_scheme` ADD COLUMN `node_type` tinyint(4) NULL DEFAULT 0 COMMENT '节点类型：0-文件夹，1-对比方案' AFTER `parent_id`;
+
+ALTER TABLE `ai_model`.`t_mete_analysis_scheme` ADD COLUMN `path` varchar(255) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '树路径（如 /1/5/，优化查询用）' AFTER `node_type`;
+
+ALTER TABLE `ai_model`.`t_mete_analysis_scheme` ADD COLUMN `is_locked` tinyint(1) NULL DEFAULT 0 COMMENT '是否锁定' AFTER `path`;
+
+ALTER TABLE `ai_model`.`t_mete_analysis_scheme` ADD COLUMN `locked_by` varchar(50) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '锁定人' AFTER `is_locked`;
+
+ALTER TABLE `ai_model`.`t_mete_analysis_scheme` ADD COLUMN `sort_order` int(11) NULL DEFAULT 0 COMMENT '排序字段' AFTER `locked_by`;
+
+ALTER TABLE `ai_model`.`t_mete_mete` MODIFY COLUMN `source_point` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '源点' AFTER `mete_name`;
+
+ALTER TABLE `ai_model`.`t_model_app_finish_log` ADD COLUMN `error_msg_details` mediumtext CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '算法错误详情' AFTER `err_msg`;
+
+ALTER TABLE `ai_model`.`t_model_app_finish_log` MODIFY COLUMN `err_msg` text CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL COMMENT '错误消息' AFTER `status`;
+
+ALTER TABLE `ai_model`.`t_model_app_usage` ADD COLUMN `flow_id` bigint(20) NULL DEFAULT 0 COMMENT '流程id' AFTER `instance_id`;
+
+ALTER TABLE `ai_model`.`t_model_proc_node_exec` MODIFY COLUMN `props` longtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT '流程参数' AFTER `column_type`;
+
+4.修改nacos配置，算法url支持权重
+
+5.修复多行和单行公式计算
+
+
+	

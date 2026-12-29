@@ -1,0 +1,216 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.template.dao.TemplateDao">
+
+    <resultMap id="BaseResultMap" type="com.ikas.ai.resourcecenter.module.template.model.Template">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="type" property="type" />
+        <result column="status" property="status" />
+        <result column="description" property="description" />
+        <result column="group_id" property="groupId" />
+        <result column="from_where" property="fromWhere" />
+        <result column="content" property="content" />
+        <result column="input" property="input" />
+        <result column="output" property="output" />
+        <result column="create_time" property="createTime" />
+        <result column="create_by" property="createBy" />
+        <result column="update_time" property="updateTime" />
+        <result column="update_by" property="updateBy" />
+        <result column="tenant_id" property="tenantId" />
+        <result column="create_by" property="createBy" />
+    </resultMap>
+
+    <select id="listQuery" resultType="com.ikas.ai.resourcecenter.module.template.model.Template">
+        SELECT * FROM t_template t
+        WHERE t.tenant_id = #{user.tenantId}
+        <if test="templateDto.type != null">
+            AND t.type = #{templateDto.type}
+        </if>
+        <if test="templateDto.name != null and templateDto.name != '' ">
+            AND t.name LIKE concat('%',#{templateDto.name},'%')
+        </if>
+        <if test="templateDto.status != null">
+            AND t.status = #{templateDto.status}
+        </if>
+        <if test="idFilter != null and idFilter.size()>0">
+            AND t.id in
+            <foreach collection="idFilter" item="idItem" open="(" close=")" separator=",">
+                #{idItem}
+            </foreach>
+        </if>
+        <if test="templateDto.isMainFlowTemplate != null">
+            AND t.is_main_flow_template = #{templateDto.isMainFlowTemplate}
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <select id="listByUser" resultType="com.ikas.ai.resourcecenter.module.template.model.Template">
+        SELECT * FROM (
+        SELECT *
+        FROM t_template t
+        WHERE t.create_by = #{user.userName} AND t.tenant_id = #{user.tenantId}
+        UNION
+        <!--2.自定义组件查询授权公共的 -->SELECT *
+        FROM t_template t
+        WHERE EXISTS(
+        SELECT 1
+        FROM
+        t_object_authorization a
+        WHERE a.is_public = 1
+        AND a.type = 'template'
+        AND t.id = a.object_id
+        )
+        UNION
+        <!--3.自定义组件查询别人授权的 -->
+        SELECT *
+        FROM t_template t
+        WHERE
+        EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_detail d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'template'
+        AND (d.user_id = #{user.id}
+        <if test="user.orgId != null">
+            OR d.org_id = #{user.orgId}
+        </if>
+        <if test="user.roleIds != null and user.roleIds.size()>0">
+            OR d.role_id IN
+            <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                #{roleId}
+            </foreach>
+        </if>
+        <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+            OR d.group_id in
+            <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                #{groupId}
+            </foreach>
+        </if>
+        )
+        AND t.id = a.object_id
+        )
+        ) t2
+        WHERE t2.tenant_id = #{user.tenantId}
+        <if test="templateDto.type != null">
+            AND t2.type = #{templateDto.type}
+        </if>
+        <if test="templateDto.name != null and templateDto.name != '' ">
+            AND t2.name LIKE concat('%',#{templateDto.name},'%')
+        </if>
+        <if test="templateDto.status != null">
+            AND t2.status = #{templateDto.status}
+        </if>
+        <if test="idFilter != null and idFilter.size()>0">
+            AND t2.id in
+            <foreach collection="idFilter" item="idItem" open="(" close=")" separator=",">
+                #{idItem}
+            </foreach>
+        </if>
+        <if test="templateDto.isMainFlowTemplate != null">
+            AND t2.is_main_flow_template = #{templateDto.isMainFlowTemplate}
+        </if>
+        ORDER BY t2.create_time DESC
+    </select>
+
+    <select id="countByTemplateName" resultType="int">
+        SELECT count(1) FROM (
+        SELECT *
+        FROM t_template t
+        WHERE t.create_by = #{user.userName} AND t.tenant_id = #{user.tenantId} AND t.id != ${templateId}
+        UNION
+        <!--2.自定义组件查询授权公共的 -->SELECT *
+        FROM t_template t
+        WHERE EXISTS(
+        SELECT 1
+        FROM
+        t_object_authorization a
+        WHERE a.is_public = 1
+        AND a.type = 'template'
+        AND t.id = a.object_id
+        )
+        UNION
+        <!--3.自定义组件查询别人授权的 -->
+        SELECT *
+        FROM t_template t
+        WHERE
+        EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_detail d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'template'
+        AND (d.user_id = #{user.id}
+        <if test="user.orgId != null">
+            OR d.org_id = #{user.orgId}
+        </if>
+        <if test="user.roleIds != null and user.roleIds.size()>0">
+            OR d.role_id IN
+            <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                #{roleId}
+            </foreach>
+        </if>
+        <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+            OR d.group_id in
+            <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                #{groupId}
+            </foreach>
+        </if>
+        )
+        AND t.id = a.object_id
+        )
+        ) t2 WHERE t2.name = #{templateName}
+    </select>
+
+    <select id="listByAuthorized" resultType="com.ikas.ai.resourcecenter.module.template.model.Template">
+        <!--2.自定义组件查询授权公共的 -->
+        SELECT *
+        FROM t_template t
+        WHERE EXISTS(
+            SELECT 1
+            FROM
+            t_object_authorization a
+            WHERE a.is_public = 1
+            AND a.type = 'template'
+            AND t.id = a.object_id
+        )
+        UNION
+        <!--3.自定义组件查询别人授权的 -->
+        SELECT *
+        FROM t_template t
+        WHERE
+        EXISTS(
+            SELECT 1
+            FROM t_object_authorization a,
+            t_object_authorization_detail d
+            WHERE a.id = d.authorization_id
+            AND a.is_public = 0
+            AND a.type = 'template'
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+        )
+        AND t.id = a.object_id
+        )
+    </select>
+
+    <select id="listAll" parameterType="long" resultType="com.ikas.ai.resourcecenter.module.template.model.Template">
+        SELECT * FROM t_template t where t.tenant_id = #{tenantId} ORDER BY t.create_time DESC
+    </select>
+</mapper>

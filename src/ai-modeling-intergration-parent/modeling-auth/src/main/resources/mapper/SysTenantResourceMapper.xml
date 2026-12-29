@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.auth.dao.SysTenantResourceDao">
+
+    <select id="selectListByTenantId" parameterType="long" resultType="com.ikas.ai.auth.model.vo.SysTenantResourceVO">
+        select id, `type`, config_type as configType, config_json as configJson, create_by as createBy, create_time as createTime, tenant_id as tenantId from t_sys_tenant_resource where tenant_id = #{tenantId}
+    </select>
+
+    <select id="selectUseResources" resultType="com.ikas.ai.auth.model.SysTenantResource">
+        select a.*
+        from t_sys_tenant_resource a left join t_sys_tenant b on a.tenant_id = b.id
+        <where>
+            a.config_type = 'self' and b.status = 1
+        </where>
+    </select>
+
+</mapper>

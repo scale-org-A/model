@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.auth.dao.WorkGroupDao">
+
+    <delete id="deleteAuth" parameterType="map">
+        delete from t_object_authorization_api where group_id = #{groupId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_dir where group_id = #{groupId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_file where group_id = #{groupId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_stream where group_id = #{groupId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_db where group_id = #{groupId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_detail where group_id = #{groupId} and tenant_id = #{tenantId};
+    </delete>
+
+    <delete id="delUserGroup" parameterType="long">
+        delete from t_sys_work_group_user where work_group_id = #{groupId}
+    </delete>
+</mapper>

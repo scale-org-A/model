@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ikas.ai.server.module.flow.dao.ModelProcInstanceDao">
+
+
+<!--    <select id="selectHistory" resultType="com.ikas.ai.server.module.flow.model.ModelProcInstance">-->
+<!--        SELECT-->
+<!--        *-->
+<!--        FROM-->
+<!--        t_model_proc_instance a-->
+<!--        WHERE-->
+<!--        10 >(-->
+<!--        SELECT-->
+<!--        COUNT( 1 )-->
+<!--        FROM-->
+<!--        t_model_proc_instance b-->
+<!--        WHERE-->
+<!--        a.id < b.id AND a.model_proc_def_id = b.model_proc_def_id-->
+<!--        )-->
+<!--        ORDER BY-->
+<!--        a.model_proc_def_id DESC,-->
+<!--        a.id DESC;-->
+<!--    </select>-->
+</mapper>

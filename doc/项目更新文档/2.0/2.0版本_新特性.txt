@@ -1,0 +1,11 @@
+1. 数据库表结构同步，同步算法配置表（算法分类 t_model_proc_node_classify、算法节点 t_model_proc_node_type、算法参数配置 t_node_config_template），公式计算函数配置表（t_model_formula_function）
+   系统菜单(t_system_menu)
+
+2.nacos新增白名单配置
+security.ignore.whites[20]=/server/fix/fixComponent/*
+security.ignore.whites[21]=/server/fix/fixApp/*
+
+3.新增流程参数表
+t_model_app_params
+
+	

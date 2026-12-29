@@ -1,0 +1,8 @@
+1. 数据库表结构同步，同步算法配置表（算法分类 t_model_proc_node_classify、算法节点 t_model_proc_node_type、算法参数配置 t_node_config_template），公式计算函数配置表（t_model_formula_function）
+2. 配置nacos 删除exec topic
+# async delete t_model_proc_node_exec tables
+proc.async.delete.exec.topic=proc.async.exec.delete
+
+3.更新状态变更识别流程和应用
+
+	

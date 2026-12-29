@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.template.dao.TemplateProjectDao">
+
+    <resultMap id="BaseResultMap" type="com.ikas.ai.resourcecenter.module.template.model.TemplateProject">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="type" property="type" />
+        <result column="description" property="description" />
+        <result column="content" property="content" />
+        <result column="model_project_id" property="modelProjectId"/>
+        <result column="input" property="input" />
+        <result column="output" property="output" />
+        <result column="create_time" property="createTime" />
+        <result column="create_by" property="createBy" />
+        <result column="update_time" property="updateTime" />
+        <result column="update_by" property="updateBy" />
+        <result column="tenant_id" property="tenantId" />
+        <result column="create_by" property="createBy" />
+    </resultMap>
+
+    <select id="listByModelProjectId" resultType="com.ikas.ai.resourcecenter.module.template.model.TemplateProject">
+        SELECT * FROM (
+        <!--1.当前工程 -->
+        SELECT id,`name`,`type`,3 as from_where,model_project_id,0 as status,content,0 as group_id,create_time,update_time,create_by,update_by,tenant_id,`output`,`input`,description,type_desc,is_main_flow_template
+        FROM t_template_project t
+        WHERE model_project_id = #{modelProjectId}
+        UNION
+        <!--2.当前用户自己的 -->
+        SELECT id,`name`,`type`,from_where,-1 as model_project_id,status,content,group_id,create_time,update_time,create_by,update_by,tenant_id,`output`,`input`,description,type_desc,is_main_flow_template
+        FROM t_template t
+        WHERE t.create_by = #{userName}
+        AND t.tenant_id = #{tenantId}
+        AND t.status = 1
+        UNION
+        <!--3.模板查询授权公共的 -->
+        SELECT id,`name`,`type`,from_where,-1 as model_project_id,status,content,group_id,create_time,update_time,create_by,update_by,tenant_id,`output`,`input`,description,type_desc,is_main_flow_template
+        FROM t_template t
+        WHERE EXISTS(
+        SELECT 1
+        FROM
+        t_object_authorization a
+        WHERE a.is_public = 1
+        AND a.type = 'template'
+        AND t.id = a.object_id
+        )
+        AND t.status = 1
+        UNION
+        <!--4.模板查询别人授权的 -->
+        SELECT id,`name`,`type`,from_where,-1 as model_project_id,status,content,group_id,create_time,update_time,create_by,update_by,tenant_id,`output`,`input`,description,type_desc,is_main_flow_template
+        FROM t_template t
+        WHERE
+        EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_detail d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'template'
+        AND d.user_id = #{userId}
+        AND t.id = a.object_id
+        )
+        AND t.status = 1
+        ) t2
+        ORDER BY t2.create_time DESC
+    </select>
+
+    <select id="listByUserSimple" resultType="com.ikas.ai.resourcecenter.module.template.model.TemplateProject">
+        SELECT * FROM (
+        SELECT id,`name`,`type`,from_where,-1 as model_project_id,status,content,group_id,create_time,update_time,create_by,update_by,tenant_id,`output`,`input`,description,type_desc,is_main_flow_template
+        FROM t_template t
+        WHERE t.create_by = #{userName}
+        AND t.tenant_id = #{tenantId}
+        AND t.status = 1
+        UNION
+        <!--3.模板查询授权公共的 -->
+        SELECT id,`name`,`type`,from_where,-1 as model_project_id,status,content,group_id,create_time,update_time,create_by,update_by,tenant_id,`output`,`input`,description,type_desc,is_main_flow_template
+        FROM t_template t
+        WHERE EXISTS(
+        SELECT 1
+        FROM
+        t_object_authorization a
+        WHERE a.is_public = 1
+        AND a.type = 'template'
+        AND t.id = a.object_id
+        )
+        AND t.status = 1
+        UNION
+        <!--4.模板查询别人授权的 -->
+        SELECT id,`name`,`type`,from_where,-1 as model_project_id,status,content,group_id,create_time,update_time,create_by,update_by,tenant_id,`output`,`input`,description,type_desc,is_main_flow_template
+        FROM t_template t
+        WHERE
+        EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_detail d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'template'
+        AND d.user_id = #{userId}
+        AND t.id = a.object_id
+        )
+        AND t.status = 1
+        ) t2
+        ORDER BY t2.create_time DESC
+    </select>
+
+</mapper>

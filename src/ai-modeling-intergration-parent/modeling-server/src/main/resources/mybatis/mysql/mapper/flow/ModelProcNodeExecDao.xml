@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ikas.ai.server.module.flow.dao.ModelProcNodeExecDao">
+
+
+    <select id="selectByModelProcDefId" resultType="com.ikas.ai.server.module.flow.model.ModelProcNodeExec">
+        SELECT t.*
+        FROM t_model_proc_node_exec t
+        where t.model_proc_def_id = #{modelProcDefId} and t.type = 1
+    </select>
+
+    <select id="selectHistoryByModelProcInstanceIds"
+            resultType="com.ikas.ai.server.module.flow.model.ModelProcNodeExec">
+        select * from t_model_proc_node_exec e
+        left join t_model_proc_node n on e.model_proc_node_id = n.id
+        where model_proc_instance_id in
+        <foreach collection="instanceIds" item="id" open="(" close=")" separator="," index="">
+            #{id}
+        </foreach>
+        and n.model_proc_node_type_id != 1
+    </select>
+</mapper>

@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.modelmarket.dao.ModelTypeRelationDao">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.ikas.ai.resourcecenter.module.modelmarket.model.ModelTypeRelation">
+        <id column="id" property="id" />
+        <result column="model_id" property="modelId" />
+        <result column="model_type_id" property="modelTypeId" />
+        <result column="parent_model_type_id" property="parentModelTypeId" />
+        <result column="create_by" property="createBy" />
+        <result column="update_by" property="updateBy" />
+        <result column="tenant_id" property="tenantId" />
+        <result column="create_time" property="createTime" />
+        <result column="update_time" property="updateTime" />
+    </resultMap>
+
+    <select id="getAuthorizeModelInfoByTenantId" parameterType="com.ikas.ai.common.model.SysUser"
+            resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.dto.AuthorizeModelDTO">
+        SELECT a.object_id as modelId,
+               a.create_time as createTime,
+               0 as groupId
+        FROM t_object_authorization a
+        WHERE a.type = 'MODEL' and a.tenant_id = #{user.tenantId}
+    </select>
+
+    <select id="getAuthorizeModelInfo" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.dto.AuthorizeModelDTO">
+        <!-- 查询别人授权的 -->
+        SELECT a.object_id as modelId,
+               a.create_time as createTime,
+               d.group_id as groupId
+        FROM t_object_authorization a
+                 left join t_object_authorization_detail d on a.id=d.authorization_id
+        WHERE a.is_public = 0 and a.type = 'MODEL' and d.tenant_id = #{user.tenantId}
+          and a.create_by != #{user.userName}
+          and (d.user_id = #{user.id}
+                <if test="user.orgId != null">
+                    OR d.org_id = #{user.orgId}
+                </if>
+                <if test="user.roleIds != null and user.roleIds.size()>0">
+                    OR d.role_id IN
+                    <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                        #{roleId}
+                    </foreach>
+                </if>
+                <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                    OR d.group_id in
+                    <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                        #{groupId}
+                    </foreach>
+                </if>
+                )
+        union
+        <!--查询授权公共的 -->
+        SELECT a.object_id as modelId,
+               a.create_time as createTime,
+               0 as groupId
+        FROM t_object_authorization a
+        WHERE a.is_public = 1 and a.type = 'MODEL' and a.tenant_id=#{user.tenantId} and a.create_by != #{user.userName}
+    </select>
+
+
+    <select id="getList" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.ModelTypeRelation">
+        select * from t_model_type_relation where tenant_id=#{tenantId} and create_by=#{userName}
+        <if test="modelTypeIdList != null and modelTypeIdList.size() > 0">
+            and model_type_id in
+            <foreach collection="modelTypeIdList" item="modelTypeId" open="(" close=")" separator=",">
+                #{modelTypeId}
+            </foreach>
+        </if>
+    </select>
+
+    <insert id="insertOrUpdate" parameterType="com.ikas.ai.resourcecenter.module.modelmarket.model.ModelTypeRelation">
+        INSERT INTO
+        t_model_type_relation
+        (
+        id,
+        model_id,
+        model_type_id,
+        parent_model_type_id,
+        create_by,
+        update_by,
+        tenant_id,
+        create_time,
+        update_time
+        )
+        VALUES
+        <foreach collection="list" index="index" item="item" separator=",">
+            (
+            #{item.id},
+            #{item.modelId},
+            #{item.modelTypeId},
+            #{item.parentModelTypeId},
+            #{item.createBy},
+            #{item.updateBy},
+            #{item.tenantId},
+            #{item.createTime},
+            #{item.updateTime}
+            )
+        </foreach>
+        ON DUPLICATE KEY
+        UPDATE
+        model_id = VALUES(model_id),
+        model_type_id = VALUES(model_type_id),
+        parent_model_type_id = VALUES(parent_model_type_id),
+        update_time = now()
+    </insert>
+
+
+</mapper>

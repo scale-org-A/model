@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.server.module.flow.dao.ModelProcUserDefinedComponentDao">
+    <resultMap id="modelProcUserDefinedComponent" type="com.ikas.ai.server.module.flow.model.ModelProcUserDefinedComponent">
+        <result property="id" column="id"/>
+        <result property="modelProjectId" column="model_project_id"/>
+        <result property="modelProcDefId" column="model_proc_def_id"/>
+        <result property="modelProcNodeTypeId" column="model_proc_node_type_id"/>
+        <result property="modelProcNodeTypeName" column="model_proc_node_type_name"/>
+        <result property="componentContent" column="component_content"/>
+        <result property="name" column="name"/>
+        <result property="status" column="status"/>
+        <result property="type" column="type"/>
+        <result property="description" column="description"/>
+        <result property="compFuncDesc" column="function_desc"/>
+        <result property="tenantId" column="tenant_id"/>
+        <result property="createBy" column="create_by"/>
+        <result property="createTime" column="false"/>
+        <result property="updateBy" column="update_by"/>
+        <result property="updateTime" column="update_time"/>
+    </resultMap>
+
+
+    <select id="getAllComponentByProjectId" resultMap="modelProcUserDefinedComponent">
+        SELECT * FROM (
+        <!--1.当前工程 -->
+        SELECT id,component_content,`name`,null as `status`,0 as `type`,null as audit_opinion,description,null as function_desc,tenant_id,create_by,create_time,update_by,update_time
+        FROM t_model_proc_userdefined_component t
+        WHERE model_project_id = #{modelProjectId}
+        UNION
+        <!--2.当前用户自己的 -->
+        SELECT *
+        FROM t_model_proc_share_component t
+        WHERE t.create_by = #{userName}
+        AND t.tenant_id = #{tenantId}
+        AND (t.type = 1 or t.type = 2)
+        AND t.status = 1
+        UNION
+        <!--3.自定义组件查询授权公共的 -->SELECT *
+        FROM t_model_proc_share_component t
+        WHERE EXISTS(
+        SELECT 1
+        FROM
+        t_object_authorization a
+        WHERE a.is_public = 1
+        AND a.type = 'component'
+        AND t.id = a.object_id
+        AND a.tenant_id = #{tenantId}
+        )
+        AND t.status = 1
+        UNION
+        <!--4.自定义组件查询别人授权的 -->SELECT *
+        FROM t_model_proc_share_component t
+        WHERE
+        EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_detail d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'component'
+        AND d.user_id = #{userId}
+        AND t.id = a.object_id
+        )
+        AND t.status = 1
+        ) t2
+        ORDER BY t2.create_time DESC
+    </select>
+
+    <select id="getResuorceTemplateByUser" resultMap="modelProcUserDefinedComponent">
+        SELECT * FROM (
+        <!--1.当前用户自己的 -->
+        SELECT *
+        FROM t_model_proc_share_component t
+        WHERE t.create_by = #{userName}
+        AND t.tenant_id = #{tenantId}
+        AND (t.type = 1 or t.type = 2)
+        AND t.status = 1
+        UNION
+        <!--2.自定义组件查询授权公共的 -->SELECT *
+        FROM t_model_proc_share_component t
+        WHERE EXISTS(
+        SELECT 1
+        FROM
+        t_object_authorization a
+        WHERE a.is_public = 1
+        AND a.type = 'component'
+        AND t.id = a.object_id
+        AND a.tenant_id = #{tenantId}
+        )
+        AND t.status = 1
+        UNION
+        <!--3.自定义组件查询别人授权的 -->SELECT *
+        FROM t_model_proc_share_component t
+        WHERE
+        EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_detail d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'component'
+        AND d.user_id = #{userId}
+        AND t.id = a.object_id
+        )
+        AND t.status = 1
+        ) t2
+        ORDER BY t2.create_time DESC
+    </select>
+</mapper>

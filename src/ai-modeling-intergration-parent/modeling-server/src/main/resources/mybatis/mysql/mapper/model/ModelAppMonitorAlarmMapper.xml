@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ikas.ai.server.module.model.dao.ModelAppMonitorAlarmDao">
+    <select id="page" resultType="com.ikas.ai.server.module.model.model.ModelAppMonitorAlarm">
+        SELECT
+        *
+        FROM
+        t_model_app_monitor_alarm a
+        LEFT JOIN t_model_project p ON a.project_id = p.id where a.tenant_id = #{tenantId}
+        <if test="name != null and name != ''">
+            and a.alarm_name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="publishStatus != null">
+            and a.publish_status = #{publishStatus}
+        </if>
+
+        <if test="startTime!=null and endTime!=null">
+            and a.alarm_time between #{startTime} and #{endTime}
+        </if>
+        <if test="appType != null">
+            and a.app_type = #{appType}
+        </if>
+        <if test="projectName != null and projectName != ''">
+            and p.name LIKE CONCAT('%', #{projectName}, '%')
+        </if>
+    </select>
+</mapper>

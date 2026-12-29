@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 这个Mapper.xml文件是自动生成的，不要在这个文件写业务脚本，防止再次生成会被覆盖 -->
+<mapper namespace="com.ikas.ai.server.module.data.dao.DataSetDAO">
+
+    <!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.ikas.ai.server.module.data.entity.DataSet" id="tDataSetMap">
+            <result property="id" column="id"/>
+            <result property="modelProjectId" column="model_project_id"/>
+            <result property="fileName" column="file_name"/>
+            <result property="filePath" column="file_path"/>
+            <result property="fileType" column="file_type"/>
+            <result property="name" column="name"/>
+            <result property="type" column="type"/>
+            <result property="md5" column="md5"/>
+            <result property="sliceCount" column="slice_count"/>
+            <result property="description" column="description"/>
+            <result property="errMsg" column="err_msg"/>
+            <result property="createTime" column="create_time"/>
+            <result property="updateTime" column="update_time"/>
+            <result property="creator" column="creator"/>
+        </resultMap>
+
+    <sql id="BaseResult">
+            id,
+            file_name,
+            file_path,
+            file_type,
+            name,
+            type,
+            md5,
+            description,
+            errMsg,
+            sliceCount,
+            model_project_id,
+            create_time,
+            update_time,
+            creator    
+    </sql>
+
+
+
+    <select id="listByProjectId" resultType="com.ikas.ai.server.module.data.entity.DataSetJoinStore">
+        SELECT t.id,t.model_project_id,t.`type`,t.name,s.collection,s.distribute_collection
+        FROM t_data_set t,t_data_set_store s WHERE t.model_project_id=#{projectId} AND t.id=s.data_set_id
+    </select>
+
+    <select id="selectDataSource" resultType="com.alibaba.fastjson.JSONObject">
+        select a.*, b.query_sql from t_data_source a left join t_data_set_resource b on a.id = b.source_id
+        <where>
+             b.id = #{dataSetId}
+        </where>
+    </select>
+
+    <select id="getByDataSetId" resultType="com.ikas.ai.server.module.data.entity.DataSetJoinStore">
+        SELECT
+            t.id,t.model_project_id,t.`type`,t.name,s.collection,s.distribute_collection
+        FROM
+            t_data_set t
+        LEFT JOIN
+            t_data_set_store s
+        ON
+            t.id=s.data_set_id
+        WHERE
+            t.id = #{id}
+    </select>
+
+</mapper>

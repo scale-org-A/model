@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <parent>
+        <artifactId>ai-modeling-intergration-parent</artifactId>
+        <groupId>com.ikas.ai</groupId>
+        <version>1.0-SNAPSHOT</version>
+    </parent>
+    <modelVersion>4.0.0</modelVersion>
+    <artifactId>modeling-common</artifactId>
+    <packaging>pom</packaging>
+    <description>数模一体化平台-公共组件</description>
+    <modules>
+        <module>modeling-common-satoken</module>
+        <module>modeling-common-feign</module>
+        <module>modeling-common-utils</module>
+        <module>modeling-common-constants</module>
+        <module>modeling-common-redis</module>
+        <module>modeling-common-model</module>
+        <module>modeling-common-tsdb-starter</module>
+        <module>modeling-common-schedule</module>
+        <module>modeling-common-sentinel</module>
+        <module>modeling-common-command</module>
+        <module>modeling-dataProvider-base</module>
+        <module>modeling-common-miniIO</module>
+    </modules>
+
+
+</project>

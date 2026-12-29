@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.auth.dao.SysTenantComponentDao">
+    <select id="componentList" resultType="com.ikas.ai.auth.model.SourceComponent">
+        SELECT
+            *
+        FROM
+            t_model_proc_node_type
+    </select>
+
+    <select id="selectComponentListByTenant" resultType="com.ikas.ai.common.model.dto.TemplateNodeDto">
+        SELECT
+            t.*
+        FROM
+            t_model_proc_node_type t
+        LEFT JOIN
+            t_sys_tenant_component t2
+        ON
+            t.type_name = t2.component_name
+        WHERE
+            t2.tenant_id = #{tenantId}
+    </select>
+    
+    <select id="selectComponentListByRole" resultType="com.ikas.ai.common.model.dto.TemplateNodeDto">
+        SELECT
+            t.*
+        FROM
+            t_model_proc_node_type t
+        LEFT JOIN
+            t_sys_role_component t2
+        ON
+            t.type_name = t2.component_name
+        WHERE
+            t2.role_id = #{roleId}
+    </select>
+
+</mapper>

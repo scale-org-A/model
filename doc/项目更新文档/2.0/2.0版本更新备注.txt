@@ -1,0 +1,53 @@
+1. 数据库表结构同步，同步算法配置表（算法分类 t_model_proc_node_classify、算法节点 t_model_proc_node_type、算法参数配置 t_node_config_template），公式计算函数配置表（t_model_formula_function）
+   系统菜单(t_system_menu)
+
+2.nacos新增异步删除model_app_usage
+# async delete app_usage
+app.usage.delete.topic=app.usage.delete
+
+3.删除所有的xxljob配置
+
+-------------sql-------------------------------------
+SET FOREIGN_KEY_CHECKS=0;
+
+ALTER TABLE `ai_model`.`t_model_app` ADD COLUMN `link_version_id` bigint(20) NULL DEFAULT NULL COMMENT '关联的流程版本id' AFTER `kafka_output_node_config`;
+
+CREATE TABLE `ai_model`.`t_model_proc_def_version`  (
+  `id` bigint(20) NOT NULL AUTO_INCREMENT,
+  `model_proc_def_id` varchar(255) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL COMMENT '流程id',
+  `content` mediumtext CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL COMMENT '建模画布内容',
+  `infer_type` mediumtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT '推断类型',
+  `data_source_ids` json NULL COMMENT '引用的数据源',
+  `data_view_ids` json NULL COMMENT '引用的数据视图',
+  `type` tinyint(4) NULL DEFAULT 0 COMMENT '应用类型 1批处理 2流处理 3同步处理',
+  `version` int(10) NOT NULL COMMENT '版本号',
+  `version_name` varchar(300) CHARACTER SET utf8 COLLATE utf8_general_ci NOT NULL COMMENT '版本名称',
+  `nodes` json NULL COMMENT '流程节点数据',
+  `configs` json NULL COMMENT '流程节点配置',
+  `lines` json NULL COMMENT '节点连线',
+  `sync_input` json NULL COMMENT '同步输入参数',
+  `sync_output` json NULL COMMENT '同步输出参数',
+  `flow_param` json NULL COMMENT '流程参数',
+  `exec_info` mediumtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT '模板',
+  `result_column_info` mediumtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT '流处理与同步处理应用的结果字段信息(流程切换的时候使用)',
+  `kafka_output_node_config` mediumtext CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT '流处理应用kafka输出组件配置信息（流程切换的时候使用）',
+  `desc` text CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT '描述',
+  `create_time` datetime NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `update_time` datetime NULL DEFAULT NULL COMMENT '更新时间',
+  `creator` varchar(255) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL COMMENT '创建者',
+  `tenant_id` bigint(20) NULL DEFAULT NULL COMMENT '租户id',
+  PRIMARY KEY (`id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8 COLLATE = utf8_general_ci COMMENT = '建模流程历史版本表' ROW_FORMAT = DYNAMIC;
+
+ALTER TABLE `ai_model`.`t_model_proc_instance` ADD COLUMN `app_type` tinyint(4) NULL DEFAULT 0 COMMENT '应用类型 1批处理 2流处理 3同步处理' AFTER `type`;
+
+ALTER TABLE `ai_model`.`t_model_proc_node_exec` ADD COLUMN `app_type` tinyint(4) NULL DEFAULT 0 COMMENT '应用类型 1批处理 2流处理 3同步处理' AFTER `type`;
+
+ALTER TABLE `ai_model`.`t_model_proc_node_exec` ADD INDEX `t_model_proc_node_exec_app_type_IDX`(`app_type`) USING BTREE;
+
+ALTER TABLE `ai_model`.`t_sys_operate_log` ADD COLUMN `operation_username` varchar(50) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL AFTER `update_time`;
+
+ALTER TABLE `ai_model`.`t_sys_operate_log` ADD COLUMN `function_name` varchar(50) CHARACTER SET utf8 COLLATE utf8_general_ci NULL DEFAULT NULL AFTER `operation_username`;
+
+SET FOREIGN_KEY_CHECKS=1;
+	

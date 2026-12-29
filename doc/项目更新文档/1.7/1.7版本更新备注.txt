@@ -1,0 +1,5 @@
+1. 数据库表结构同步，同步算法配置表（算法分类、算法节点、算法参数配置），公式计算函数配置表（t_model_formula_function）
+2. 修复kafka输入和kafka输出建模画布和发布的应用
+3. 修复管理业务应用，update t_model_business_system_app a set `type` = (select `type` from t_model_app where id= a.app_id)
+4. 修复删除应用同时未删除应用管理相关记录 DELETE FROM t_model_business_system_app where app_id not in (select id from t_model_app)
+5. 驱动表新增gaussDB:INSERT INTO `ai_model`.`t_data_driver`(id,`name`, `create_by`, `create_time`, `type`, `driver_class`, `url_prefix`, `desc`, `update_by`, `update_time`, `enable_link`, `tenant_id`) VALUES (35, 'GaussDB', 'admin', now(), 'GaussDB', 'org.postgresql.Driver', 'jdbc:postgresql://127.0.0.1:5432/数据库名', 'GaussDB', 'admin', now(), 1, NULL);

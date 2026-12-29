@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.auth.dao.SysPositionDao">
+
+
+    <select id="queryPostListByDeptId" resultType="com.ikas.ai.common.model.SysPosition">
+        select a.*
+        from t_sys_position a
+        left join t_sys_depart b on a.org_id = b.id
+        where b.id = #{departId} and a.tenant_id = #{tenantId}
+    </select>
+
+    <!--查询职级树-->
+    <select id="queryPostLevelList" resultType="com.ikas.ai.common.model.SysPositionLevel">
+        select id,type,type_cn,name,level
+        from t_sys_position_level
+        order by type
+    </select>
+</mapper>

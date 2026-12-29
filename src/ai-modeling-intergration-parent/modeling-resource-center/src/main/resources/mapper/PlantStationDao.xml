@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.mete.dao.PlantStationDao">
+
+
+    <select id="pageQuery" parameterType="string" resultType="com.ikas.ai.resourcecenter.module.mete.model.vo.PlantStationVO">
+        SELECT
+        a.id,
+        a.name,
+        a.desc,
+        COUNT(DISTINCT b.id) AS unitNum,
+        COUNT(DISTINCT c.id) AS pointNum
+        FROM
+        t_plant_station a
+        LEFT JOIN
+        t_plant_station_unit b ON a.id = b.plant_station_id
+        LEFT JOIN
+        t_plant_station_point c ON a.id = c.plant_station_id
+        <where>
+            a.tenant_id = #{tenantId}
+            <if test="name != null and name !=''">
+                and a.name like concat('%',#{name},'%')
+            </if>
+        </where>
+        GROUP BY a.id, a.name, a.desc
+        order by a.create_time
+    </select>
+
+</mapper>

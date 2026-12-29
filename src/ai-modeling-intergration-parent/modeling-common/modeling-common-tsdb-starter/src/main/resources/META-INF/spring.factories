@@ -1,0 +1,14 @@
+# https://github.com/spring-projects/spring-boot/issues/31252
+org.springframework.boot.autoconfigure.EnableAutoConfiguration=\
+    com.ikas.dataprovider.manager.DataProviderManager,\
+    com.ikas.dataprovider.utils.AppContextHolder,\
+    com.ikas.dataprovider.utils.MessageResolverUtil,\
+    com.ikas.base.util.MessageResolver
+spring.autoconfigure.exclude=\
+    com.ikas.base.config.mybatisplus.MybatisPlusInterceptorConfig,\
+    com.ikas.base.config.redis.JedisConfig,\
+    com.ikas.base.config.redis.RedisConfig,\
+    com.ikas.base.config.JasyptConfig,\
+    com.ikas.base.config.swagger.Knife4jConfig,\
+    com.ikas.base.config.swagger.Knife4jMvcConfig,\
+    com.ikas.base.config.FastJsonWebMvcConfigurer

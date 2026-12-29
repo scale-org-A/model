@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.mete.dao.PlantStationPointDao">
+
+
+    <select id="selectActiveUnitListByPlantStationId" resultType="com.ikas.ai.resourcecenter.module.mete.model.vo.PlantStationPointVO">
+        SELECT a.id, a.name
+        FROM t_plant_station_point a
+        <where>
+            a.plant_station_id = #{plantStationId}
+            AND EXISTS (
+            SELECT 1
+            FROM t_mete_mete b
+            WHERE b.plant_station_point_id = a.id
+            AND b.state = 1
+            )
+            <if test="name!=null and name!='' ">
+                AND a.name like CONCAT('%', #{name}, '%')
+            </if>
+        </where>
+    </select>
+
+    <insert id="saveOrUpdateBatch" parameterType="list">
+        INSERT INTO
+        t_plant_station_point
+        (
+            id,
+            name,
+            plant_station_id
+        )
+        VALUES
+        <foreach collection="pointList" index="index" item="item" separator=",">
+            (
+                #{item.id},
+                #{item.name},
+                #{item.plantStationId}
+            )
+        </foreach>
+        ON DUPLICATE KEY
+        UPDATE
+        name = VALUES(name),
+        plant_station_id = VALUES(plant_station_id)
+    </insert>
+
+</mapper>

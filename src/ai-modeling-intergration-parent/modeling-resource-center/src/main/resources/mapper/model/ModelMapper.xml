@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.modelmarket.dao.ModelDao">
+
+    <select id="selectAuthList" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.Model">
+        select b.* from (SELECT tm.*, tmp.createTime createTime, tmtr.model_type_id as modelTypeId, 1 as isAuthorize from
+        <foreach collection="authorizeModelDTOList" index="index" item="item" open="(" separator="union" close=")">
+            select #{item.modelId} as modelId,
+                   #{item.createTime} as createTime
+        </foreach>
+        tmp left join t_model tm on tmp.modelId=tm.id
+        left join t_model_type_relation tmtr on(tmp.modelId=tmtr.model_id)
+        where tmtr.tenant_id=#{tenantId} and tmtr.create_by = #{userName}) b
+        order by b.createTime desc
+    </select>
+
+    <select id="selectUserDefineList" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.Model">
+        select t.*, tmtr.model_type_id as modelTypeId, 0 as isAuthorize  from t_model t
+            left join t_model_type_relation tmtr on(t.id=tmtr.model_id)
+        where t.tenant_id=#{tenantId} and t.create_by = #{userName}
+            and tmtr.tenant_id=#{tenantId} and tmtr.create_by = #{userName}
+        ORDER BY t.create_time DESC
+    </select>
+
+    <select id="getByOrgIdList" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.dto.ModelAuthorizeRangeDTO">
+        select id, depart_name as name, 2 as type from t_sys_depart
+        <where>
+             id in
+             <foreach item="orgId" collection="orgIdList" separator="," open="(" close=")" index="">
+               #{orgId}
+             </foreach>
+        </where>
+    </select>
+
+    <select id="getByGroupIdList" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.dto.ModelAuthorizeRangeDTO">
+        select id, name, 1 as type from t_sys_work_group
+        <where>
+            id in
+            <foreach item="groupId" collection="groupIdList" separator="," open="(" close=")" index="">
+                #{groupId}
+            </foreach>
+        </where>
+    </select>
+
+    <select id="getByUserIdList" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.dto.ModelAuthorizeRangeDTO">
+        select id, real_name as name, 0 as type from t_sys_user
+        <where>
+            id in
+            <foreach item="userId" collection="userIdList" separator="," open="(" close=")" index="">
+                #{userId}
+            </foreach>
+        </where>
+    </select>
+
+    <select id="getByRoleIdList" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.dto.ModelAuthorizeRangeDTO">
+        select id, name, 3 as type from t_sys_role
+        <where>
+            id in
+            <foreach item="roleId" collection="roleIdList" separator="," open="(" close=")" index="">
+                #{roleId}
+            </foreach>
+        </where>
+    </select>
+
+
+
+</mapper>

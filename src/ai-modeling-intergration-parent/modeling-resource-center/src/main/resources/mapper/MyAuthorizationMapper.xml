@@ -1,0 +1,342 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.authorization.dao.MyAuthorizationDao">
+
+    <select id="list" parameterType="com.ikas.ai.resourcecenter.module.authorization.model.dto.MyAuthorizationDTO"
+                      resultType="com.ikas.ai.resourcecenter.module.authorization.model.vo.MyAuthorizationResultVO">
+        select distinct  type, typeCN, object_id, status, name, authTime, authType from
+        (
+            select
+            'DATASOURCE' as type, '数据库' as typeCN, t.object_id, c.link_state as status, c.name, t.update_time as authTime,
+            (select auth_range from t_object_authorization_log where authorization_id = t.id order by auth_time desc limit 1) as authType
+            from t_object_authorization t
+            left join t_object_authorization_db a on t.id = a.authorization_id
+            left join t_data_source c on c.id = t.object_id
+            where t.update_by = #{userName} and t.tenant_id = #{tenantId}
+            union all
+            select
+             a.type,
+            case a.type when 'MODEL' then '模型' when 'COMPONENT' then '组件' when 'TEMPLATE' then '模板' when 'DATASET' then '数据集'
+            end as typeCN, a.object_id, 1 as status,
+            case  a.type when 'MODEL' then (select name from t_model_market where id = a.object_id)
+            when 'COMPONENT' then (select name from t_model_proc_share_component where id = a.object_id)
+            when 'TEMPLATE' then (select name from t_template where id = a.object_id)
+            when 'DATASET' then (select name from t_data_set_resource where id = a.object_id) end as name,
+            a.update_time as authTime,
+            (select auth_range from t_object_authorization_log where authorization_id = a.id and type = a.type order by auth_time desc limit 1) as authType
+            from t_object_authorization a
+            left join t_object_authorization_detail b on a.id = b.authorization_id
+            where (a.type = 'MODEL' or a.type = 'COMPONENT' or a.type = 'TEMPLATE' or a.type = 'DATASET')
+            and a.update_by = #{userName} and a.tenant_id = #{tenantId}
+            union all
+            select
+             a.type, 'API' as typeCN, a.object_id, c.link_state as status, c.name as name,  a.update_time as authTime,
+            (select auth_range from t_object_authorization_log where authorization_id = a.id and type = a.type order by auth_time desc limit 1) as authType
+            from t_object_authorization a
+            left join t_object_authorization_api b on a.id = b.authorization_id
+            left join t_data_source c on a.object_id = c.id
+            where  a.type = 'API' and a.update_by = #{userName} and a.tenant_id = #{tenantId}
+            union all
+            select
+             a.type,'目录' as typeCN, a.object_id,c.link_state as status, c.name as name, a.update_time as authTime,
+            (select auth_range from t_object_authorization_log where authorization_id = a.id and type = a.type order by auth_time desc limit 1) as authType
+            from t_object_authorization a
+            left join t_object_authorization_dir b on a.id = b.authorization_id
+            left join t_data_source c on a.object_id = c.id
+            where  a.type = 'DIR' and a.update_by = #{userName} and a.tenant_id = #{tenantId}
+            union all
+            select
+             a.type, '文件' as typeCN, a.object_id,c.link_state as status, c.name as name, a.update_time as authTime,
+            (select auth_range from t_object_authorization_log where authorization_id = a.id and type = a.type order by auth_time desc limit 1) as authType
+            from t_object_authorization a
+            left join t_object_authorization_file b on a.id = b.authorization_id
+            left join t_data_source c on a.object_id = c.id
+            where  a.type = 'FILE' and a.update_by = #{userName} and a.tenant_id = #{tenantId}
+            union all
+            select
+             a.type,'数据流' as typeCN, a.object_id,c.link_state as status, c.name as name,  a.update_time as authTime,
+            (select auth_range from t_object_authorization_log where authorization_id = a.id and type = a.type order by auth_time desc limit 1) as authType
+            from t_object_authorization a
+            left join t_object_authorization_stream b on a.id = b.authorization_id
+            left join t_data_source c on a.object_id = c.id
+            where  a.type = 'STREAM' and a.update_by = #{userName} and a.tenant_id = #{tenantId}
+        ) t
+        <where>
+            name is not null
+            <if test="name!=null and name!=''">
+                and name like concat('%',#{name},'%')
+            </if>
+            <if test="type!=null and type.size()>0 ">
+                and upper(type) in
+                <foreach collection="type" item="item" separator="," open="(" close=")">
+                     upper(#{item})
+                </foreach>
+            </if>
+        </where>
+        order by t.authTime desc
+    </select>
+
+    <select id="records" resultType="com.ikas.ai.resourcecenter.module.authorization.model.vo.MyAuthorizationVO">
+        <choose>
+            <when test="type!=null and type!='' and type=='datasource'">
+                select
+                a.id, a.type, a.object_id, a.is_public, a.update_time,
+                case when a.is_public = 1 then '公共' else b.type end as authType, b.org_id , b.role_id, b.group_id, b.user_id
+                from t_object_authorization a
+                left join t_object_authorization_db b on a.id = b.authorization_id
+                <where>
+                    a.object_id = #{objectId} and LOWER(a.type) = #{type}
+                </where>
+                order by a.update_time desc
+            </when>
+            <when test="type!=null and type!='' and type=='api'">
+                select
+                a.id, a.type, a.object_id, a.is_public, a.update_time,
+                case when a.is_public = 1 then '公共' else b.type end as authType, b.org_id , b.role_id, b.group_id, b.user_id
+                from t_object_authorization a
+                left join t_object_authorization_api b on a.id = b.authorization_id
+                <where>
+                    a.object_id = #{objectId} and LOWER(a.type) = #{type}
+                </where>
+                order by a.update_time desc
+            </when>
+            <when test="type!=null and type!='' and type=='dir'">
+                select
+                a.id, a.type, a.object_id, a.is_public, a.update_time,
+                case when a.is_public = 1 then '公共' else b.type end as authType, b.org_id , b.role_id, b.group_id, b.user_id
+                from t_object_authorization a
+                left join t_object_authorization_dir b on a.id = b.authorization_id
+                <where>
+                    a.object_id = #{objectId} and LOWER(a.type) = #{type}
+                </where>
+                order by a.update_time desc
+            </when>
+            <when test="type!=null and type!='' and type=='file'">
+                select
+                a.id, a.type, a.object_id, a.is_public, a.update_time,
+                case when a.is_public = 1 then '公共' else b.type end as authType, b.org_id , b.role_id, b.group_id, b.user_id
+                from t_object_authorization a
+                left join t_object_authorization_file b on a.id = b.authorization_id
+                <where>
+                    a.object_id = #{objectId} and LOWER(a.type) = #{type}
+                </where>
+                order by a.update_time desc
+            </when>
+            <when test="type!=null and type!='' and type=='stream'">
+                select
+                a.id, a.type, a.object_id, a.is_public, a.update_time,
+                case when a.is_public = 1 then '公共' else b.type end as authType, b.org_id , b.role_id, b.group_id, b.user_id
+                from t_object_authorization a
+                left join t_object_authorization_stream b on a.id = b.authorization_id
+                <where>
+                    a.object_id = #{objectId} and LOWER(a.type) = #{type}
+                </where>
+                order by a.update_time desc
+            </when>
+            <otherwise>
+                select
+                a.id, a.type, a.object_id, a.is_public, a.update_time,
+                case when a.is_public = 1 then '公共' else b.type end as authType, b.org_id , b.role_id, b.group_id, b.user_id
+                from t_object_authorization a
+                left join t_object_authorization_detail b on a.id = b.authorization_id
+                <where>
+                    a.object_id = #{objectId} and LOWER(a.type) = #{type}
+                </where>
+                order by a.update_time desc
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="listAuthorized" parameterType="com.ikas.ai.resourcecenter.module.authorization.model.dto.MyAuthorizedDTO"
+                                resultType="com.ikas.ai.resourcecenter.module.authorization.model.vo.MyAuthorizedVO">
+        select * from
+        (
+            select
+            distinct 'JDBC' as type, t.object_id as objectId, '数据库' as typeCN,
+            c.name, t.update_by as author, t.update_time as authTime
+            from t_object_authorization t
+            inner join t_data_source c on t.object_id = c.id
+            left join t_object_authorization_db a on t.id = a.authorization_id
+            <where>
+                t.tenant_id = #{tenantId}
+                and
+                 (
+                    a.user_id = #{userId}
+                    <if test="groupIds != null and groupIds.size>0">
+                        or a.group_id in
+                        <foreach collection="groupIds" item="groupId" open="(" close=")" separator=",">
+                            #{groupId}
+                        </foreach>
+                    </if>
+                    <if test="roleIds != null and roleIds.size>0">
+                         or a.role_id in
+                         <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">
+                            #{roleId}
+                         </foreach>
+                    </if>
+                 )
+            </where>
+            union all
+            select type, objectId, typeCN, name, author, authTime from
+            (
+                select
+                distinct a.type,a.object_id as objectId,
+                case a.type when 'DATASET' then '数据集' when 'MODEL' then '模型' when 'COMPONENT' then '组件'
+                when 'TEMPLATE' then '模板' else '未知' end as typeCN,
+                case a.type when 'DATASET' then (select name from t_data_set_resource where id = a.object_id)
+                when 'MODEL' then (select name from t_model_market where id = a.object_id)
+                when 'COMPONENT' then (select name from t_model_proc_share_component where id = a.object_id)
+                when 'TEMPLATE' then (select name from t_template where id = a.object_id)
+                end as name, a.update_by as author, a.update_time as authTime
+                from t_object_authorization a
+                left join t_object_authorization_detail b on a.id = b.authorization_id
+                <where>
+                    a.tenant_id = #{tenantId} and a.type in ('DATASET','MODEL','COMPONENT','TEMPLATE')
+                    and (a.is_public = 1 or (a.is_public = 0
+                    and
+                    (
+                        b.user_id = #{userId}
+                        <if test="groupIds != null and groupIds.size>0">
+                            or b.group_id in
+                            <foreach collection="groupIds" item="groupId" open="(" close=")" separator=",">
+                                #{groupId}
+                            </foreach>
+                        </if>
+                        <if test="roleIds != null and roleIds.size>0">
+                            or b.role_id in
+                            <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">
+                                #{roleId}
+                            </foreach>
+                        </if>
+                    )
+                    ))
+                </where>
+            ) tb where name is not null
+            union all
+            select
+            distinct a.type, a.object_id as objectId, 'API' as typeCN,
+            c.name, a.update_by as author, a.update_time as authTime
+            from t_object_authorization a left join t_object_authorization_api b on a.id = b.authorization_id left join t_data_source c on a.object_id = c.id
+            <where>
+                a.tenant_id = #{tenantId} and a.type = 'API'
+                and c.name is not null
+                and (a.is_public = 1 or (a.is_public = 0
+                and
+                (
+                    b.user_id = #{userId}
+                    <if test="groupIds != null and groupIds.size>0">or b.group_id in
+                        <foreach
+                                collection="groupIds" item="groupId" open="(" close=")" separator=",">
+                                #{groupId}
+                            </foreach>
+                        </if>
+                        <if test="roleIds != null and roleIds.size>0">
+                            or b.role_id in
+                            <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">
+                                #{roleId}
+                            </foreach>
+                        </if>
+                    )
+                ))
+            </where>
+            union all
+            select
+            distinct a.type,a.object_id as objectId, '目录' as typeCN,
+            c.name, a.update_by as author, a.update_time as authTime
+            from t_object_authorization a left join t_object_authorization_dir b on a.id = b.authorization_id left join t_data_source c on a.object_id = c.id
+            <where>
+                a.tenant_id = #{tenantId} and a.type = 'DIR'
+                and c.name is not null
+                and (a.is_public = 1 or (a.is_public = 0
+                and
+                (
+                    b.user_id = #{userId}
+                    <if test="groupIds != null and groupIds.size>0">or b.group_id in
+                        <foreach
+                                collection="groupIds" item="groupId" open="(" close=")" separator=",">
+                                #{groupId}
+                            </foreach>
+                        </if>
+                        <if test="roleIds != null and roleIds.size>0">
+                            or b.role_id in
+                            <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">
+                                #{roleId}
+                            </foreach>
+                        </if>
+                    )
+                ))
+            </where>
+            union all
+            select
+            distinct a.type,a.object_id as objectId, '文件' as typeCN,
+            c.name, a.update_by as author, a.update_time as authTime
+            from t_object_authorization a left join t_object_authorization_file b on a.id = b.authorization_id left join t_data_source c on a.object_id = c.id
+            <where>
+                a.tenant_id = #{tenantId} and a.type = 'FILE'
+                and c.name is not null
+                and
+                (a.is_public = 1 or
+                    (a.is_public = 0 and
+                        (
+                            b.user_id = #{userId}
+                            <if test="groupIds != null and groupIds.size>0">or b.group_id in
+                                <foreach
+                                        collection="groupIds" item="groupId" open="(" close=")" separator=",">
+                                        #{groupId}
+                                    </foreach>
+                                </if>
+                                <if test="roleIds != null and roleIds.size>0">
+                                    or b.role_id in
+                                    <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">
+                                        #{roleId}
+                                    </foreach>
+                                </if>
+                        )
+                    )
+                )
+            </where>
+            union all
+            select
+            distinct a.type,a.object_id as objectId, '数据流' as typeCN,
+            c.name, a.update_by as author, a.update_time as authTime
+            from t_object_authorization a
+            left join t_object_authorization_stream b on a.id = b.authorization_id
+            left join t_data_source c on a.object_id = c.id
+            <where>
+                a.tenant_id = #{tenantId} and a.type = 'STREAM'
+                and c.name is not null
+                and (a.is_public = 1 or (a.is_public = 0
+                and
+                (
+                b.user_id = #{userId}
+                <if test="groupIds != null and groupIds.size>0">or b.group_id in
+                    <foreach
+                            collection="groupIds" item="groupId" open="(" close=")" separator=",">
+                            #{groupId}
+                        </foreach>
+                    </if>
+                    <if test="roleIds != null and roleIds.size>0">
+                        or b.role_id in
+                        <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">
+                            #{roleId}
+                        </foreach>
+                    </if>
+                )
+                ))
+            </where>
+        ) t
+        <where>
+            <if test="name!=null and name!=''">
+                and name like concat('',#{name},'%')
+            </if>
+            <if test="type!=null and type.size()>0">
+                and type in
+                <foreach collection="type" item="item" open="(" separator="," close=")">
+                    #{item}
+                </foreach>
+            </if>
+        </where>
+        order by authTime desc
+    </select>
+
+</mapper>

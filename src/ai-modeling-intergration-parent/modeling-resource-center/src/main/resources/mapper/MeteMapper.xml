@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.mete.dao.MeteDao">
+
+    <select id="pageQuery" parameterType="com.ikas.ai.resourcecenter.module.mete.model.dto.MetePageQueryDTO"
+            resultType="com.ikas.ai.resourcecenter.module.mete.model.vo.MetePageQueryVO">
+        select a.id , a.mete_id as meteId,a.state, a.mete_code as meteCode, a.mete_name as meteName,
+        a.source_point as sourcePoint, a.unit, a.mete_type as meteType,
+        a.plant_station_id as plantStationId, a.value_l as valueL, a.value_ll as valueLL,
+        a.value_h as valueH, a.value_hh as valueHH,a.create_time,a.datasource_name as datasourceName,
+        a.source_strategy as sourceStrategy, a.time_column as timeColumn,a.table_name as tableName,a.column_name as columnName,
+        a.plant_station_unit_id as plantStationUnitId, a.plant_station_point_id as plantStationPointId
+        from t_mete_mete a
+        where a.plant_station_id = #{plantStationId}
+        <if test="meteTypes!=null and meteTypes.size()>0">
+            AND a.mete_type IN
+            <foreach item="item" collection="meteTypes" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="plantStationUnitIds!=null and plantStationUnitIds.size()>0">
+            AND a.plant_station_unit_id IN
+            <foreach item="item" collection="plantStationUnitIds" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="plantStationPointIds!=null and plantStationPointIds.size()>0">
+            AND a.plant_station_point_id IN
+            <foreach item="item" collection="plantStationPointIds" open="(" separator="," close=")">
+                #{item}
+            </foreach>
+        </if>
+        <if test="fuzzyMatch!=null and fuzzyMatch!='' ">
+            AND (a.mete_code like CONCAT('%', #{fuzzyMatch}, '%') or a.mete_name like CONCAT('%', #{fuzzyMatch}, '%'))
+        </if>
+        <if test="state!=null">
+            AND a.state = #{state}
+        </if>
+    </select>
+
+    <insert id="saveOrUpdateBatch">
+        INSERT INTO
+        t_mete_mete
+        (
+            mete_id,
+            mete_code,
+            mete_name,
+            source_point,
+            unit,
+            mete_type,
+            plant_station_id,
+            plant_station_unit_id,
+            plant_station_point_id,
+            plant_station_unit_name,
+            plant_station_point_name,
+            value_l,
+            value_ll,
+            value_h,
+            value_hh,
+            create_by,
+            update_by,
+            tenant_id
+        )
+        VALUES
+        <foreach collection="list" index="index" item="item" separator=",">
+            (
+                #{item.meteId},
+                #{item.meteCode},
+                #{item.meteName},
+                #{item.sourcePoint},
+                #{item.unit},
+                #{item.meteType},
+                #{item.plantStationId},
+                #{item.plantStationUnitId},
+                #{item.plantStationPointId},
+                #{item.plantStationUnitName},
+                #{item.plantStationPointName},
+                #{item.valueL},
+                #{item.valueLL},
+                #{item.valueH},
+                #{item.valueHH},
+                #{item.createBy},
+                #{item.updateBy},
+                #{item.tenantId}
+            )
+        </foreach>
+        ON DUPLICATE KEY
+        UPDATE
+        mete_code = VALUES(mete_code),
+        mete_name = VALUES(mete_name),
+        source_point = VALUES(source_point),
+        unit = VALUES(unit),
+        mete_type = VALUES(mete_type),
+        plant_station_id = VALUES(plant_station_id),
+        plant_station_unit_id = VALUES(plant_station_unit_id),
+        plant_station_point_id = VALUES(plant_station_point_id),
+        plant_station_unit_name = VALUES(plant_station_unit_name),
+        plant_station_point_name = VALUES(plant_station_point_name),
+        value_l = VALUES(value_l),
+        value_ll = VALUES(value_ll),
+        value_h = VALUES(value_h),
+        value_hh = VALUES(value_hh)
+    </insert>
+
+    <select id="pageList" parameterType="map" resultType="com.ikas.ai.resourcecenter.module.mete.model.Mete">
+        select * from t_mete_mete where create_by=#{createBy} and tenant_id=#{tenantId}
+        <if test="fuzzyMatch!=null and fuzzyMatch!='' ">
+            AND (LOWER(mete_code) like CONCAT('%', #{fuzzyMatch}, '%') or mete_name like CONCAT('%', #{fuzzyMatch}, '%'))
+        </if>
+        <if test="plantStationId != null">
+            AND plant_station_id = #{plantStationId}
+        </if>
+    </select>
+
+    <select id="selectListByIds" resultType="com.ikas.ai.resourcecenter.module.mete.model.vo.MeteOptionVO">
+        select id as meteId, mete_name ,plant_station_unit_id as plantStationUnitId, state from t_mete_mete
+        where plant_station_id = #{plantStationId} and plant_station_unit_id = #{plantUnitId} and plant_station_point_id = #{plantPointId}
+    </select>
+
+    <update id="updatePlantStationUnitName" >
+        update t_mete_mete set plant_station_unit_name = #{plantStationUnitName}
+        where plant_station_unit_id = #{plantStationUnitId}
+        and plant_station_id = #{plantStationId}
+        and tenant_id = #{tenantId}
+    </update>
+
+    <update id="updatePlantStationPointName">
+        update t_mete_mete set plant_station_point_name = #{plantStationPointName}
+        where plant_station_point_id = #{plantStationPointId}
+        and plant_station_id = #{plantStationId}
+        and tenant_id = #{tenantId}
+    </update>
+
+    <update id="updateNameNULL" >
+        update t_mete_mete set ${objectId} = null
+        where  ${objectId} = #{objectIdValue}
+        and plant_station_id = #{plantStationId}
+        and tenant_id = #{tenantId}
+    </update>
+
+</mapper>

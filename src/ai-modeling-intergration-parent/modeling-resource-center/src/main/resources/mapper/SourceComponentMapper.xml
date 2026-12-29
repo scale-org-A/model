@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.components.dao.SourceComponentMapper">
+
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.ikas.ai.resourcecenter.module.components.model.po.SourceComponent">
+        <id column="id" property="id" />
+        <result column="type_name" property="compName" />
+        <result column="description" property="compDesc" />
+        <result column="function_desc" property="compFuncDesc" />
+        <result column="create_time" property="createTime" />
+    </resultMap>
+    <!--内置组件查询字段 -->
+    <sql id="compType0">
+        t.id, t.description compName, t.type_name compDesc, t.function_desc compFuncDesc,
+        1 compStatus, '审核通过' compStatusDesc, 0 compType, '内置' compTypeDesc, classify_id parentId,
+        t.create_time,NULL create_by
+    </sql>
+    <!--自定义组件查询字段 -->
+    <sql id="compType1">
+        t.id,t.name compName, t.description compDesc, t.function_desc compFuncDesc, t.status compStatus,
+        IF(t.status=0, '待审核', IF(t.status=1, '审核通过', IF(t.status=2, '审核不通过','未知'))) compStatusDesc,
+        1 compType,'自定义' compTypeDresc,
+        t.create_time, t.create_by
+    </sql>
+
+
+    <select id="listQuery" resultType="com.ikas.ai.resourcecenter.module.components.model.vo.CompsUnionVo">
+        SELECT <include refid="compType1"/>
+        FROM t_model_proc_share_component t
+        WHERE t.tenant_id = #{user.tenantId}
+        <if test="compsDto.compName != null and compsDto.compName != ''">
+            AND t.name LIKE concat('%',#{compsDto.compName},'%')
+        </if>
+        <if test="compsDto.compStatus != null">
+            AND t.status=#{compsDto.compStatus}
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <select id="listByUser" resultType="com.ikas.ai.resourcecenter.module.components.model.vo.CompsUnionVo">
+        SELECT *
+        FROM (
+            SELECT *
+            FROM (
+                <!--1.自定义组件查询自己创建的 -->
+                SELECT <include refid="compType1"/>
+                FROM t_model_proc_share_component t
+                WHERE t.create_by = #{user.userName}
+                    AND t.tenant_id = #{user.tenantId}
+                UNION
+                <!--2.自定义组件查询授权公共的 -->
+                SELECT <include refid="compType1"/>
+                FROM t_model_proc_share_component t
+                WHERE EXISTS(
+                    SELECT 1
+                    FROM t_object_authorization a
+                    WHERE a.is_public = 1
+                        AND a.type = 'component'
+                        AND t.id = a.object_id
+                        AND a.tenant_id = #{user.tenantId}
+                )
+                UNION
+                <!--3.自定义组件查询别人授权的 -->
+                SELECT <include refid="compType1"/>
+                FROM t_model_proc_share_component t
+                WHERE EXISTS(
+                    SELECT 1
+                    FROM t_object_authorization a,
+                    t_object_authorization_detail d
+                    WHERE a.id = d.authorization_id
+                        AND a.is_public = 0
+                        AND a.type = 'component'
+                        AND (d.user_id = #{user.id}
+                            <if test="user.orgId != null">
+                                OR d.org_id = #{user.orgId}
+                            </if>
+                            <if test="user.roleIds != null and user.roleIds.size()>0">
+                                OR d.role_id IN
+                                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                                    #{roleId}
+                                </foreach>
+                            </if>
+                            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                                OR d.group_id in
+                                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                                    #{groupId}
+                                </foreach>
+                            </if>
+                        )
+                    AND t.id = a.object_id
+                )
+            ) t2
+        ) t3 WHERE 1=1
+        <if test="compsDto.compName != null and compsDto.compName != ''">
+            AND t3.name LIKE concat('%',#{compsDto.compName},'%')
+        </if>
+        <if test="compsDto.compStatus != null">
+            AND t3.status=#{compsDto.compStatus}
+        </if>
+        <if test="compsDto.compType != null">
+            AND t3.type=#{compsDto.compType}
+        </if>
+        ORDER BY t3.create_time DESC
+    </select>
+
+    <select id="selectBuildInComponent" resultType="com.ikas.ai.resourcecenter.module.components.model.vo.CompsUnionTreeVo">
+        SELECT DISTINCT
+            <include refid="compType0"/>
+        FROM
+            t_model_proc_node_type t
+        LEFT JOIN
+            t_sys_role_component t2
+        ON
+            t.type_name = t2.component_name
+        <where>
+            t.enable = 1 and t.obsolete = 0
+            <if test="name != null and name != ''">
+               and t.description LIKE CONCAT('%',#{name},'%')
+            </if>
+            <if test="roleList != null and roleList.size > 0">
+                AND
+                t2.role_id in
+                <foreach collection="roleList" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="classifyId != null">
+                and t.classify_id = #{classifyId}
+            </if>
+        </where>
+        ORDER BY t.id
+    </select>
+</mapper>

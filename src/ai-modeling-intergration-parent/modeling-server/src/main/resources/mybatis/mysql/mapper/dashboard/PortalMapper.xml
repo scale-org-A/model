@@ -1,0 +1,256 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ikas.ai.server.module.dashboard.dao.PortalDao">
+
+    <select id="modelTotal" parameterType="long" resultType="long">
+        select count(id) as total from
+        (
+            select id
+            from t_model_market
+            where model_audit_status = 1 and tenant_id = #{tenantId}
+            union all
+            select id
+            from t_template
+            where status = 1 and tenant_id = #{tenantId}
+        ) t
+
+    </select>
+
+    <select id="modelTelplate" parameterType="long" resultType="com.ikas.ai.server.module.dashboard.model.ModelTelplateChild">
+        select
+        type_desc as name,
+        count(type) as `count`
+        from t_template
+        where status = 1 and tenant_id = #{tenantId}
+        group by type_desc
+    </select>
+
+    <select id="modelAlgorithm" parameterType="long" resultType="com.ikas.ai.server.module.dashboard.model.AlgorithmModelChild">
+        select
+        model_category_desc as name,
+        count(model_category_desc) as `count`
+        from t_model_market
+        where model_audit_status = 1 and tenant_id = #{tenantId}
+        group by model_category_desc
+    </select>
+    <select id="resultSource" parameterType="long" resultType="com.ikas.ai.server.module.dashboard.model.ResultSourceVO">
+        select
+        sourceName,
+        count(sourceName) as sourceCount
+        from
+        (
+            select
+            case model_source when 0 then '平台构建' when 1 then '外部导入' end as sourceName
+            from t_model_market
+            where model_audit_status = 1 and tenant_id = #{tenantId}
+            union all
+            select
+            case from_where when 2 then '平台构建' when 1 then '外部导入' end as sourceName
+            from t_template
+            where status = 1 and tenant_id = #{tenantId}
+        ) t
+        group by sourceName
+    </select>
+
+    <select id="dataAccess" parameterType="long" resultType="com.ikas.ai.server.module.dashboard.model.DataAccessChildVO">
+        select
+            type,
+            case use_state when 1 then '使用'  else '停用' end as statusName,
+            count(type) as `count`,
+            '使用状态' as label
+            from t_data_source where tenant_id = #{tenantId}
+            group by type, use_state
+        union
+        select
+            type,
+            case link_state when 1 then '正常' else '异常' end as statusName,
+            count(link_state) as `count`,
+            '连接状态' as label
+            from t_data_source where tenant_id = #{tenantId}
+            group by type, link_state
+    </select>
+
+    <select id="modelingComponent" parameterType="long" resultType="com.ikas.ai.server.module.dashboard.model.ModelComponentChildVO">
+        select
+        '内置组件' as name,
+        count(DISTINCT type_name) as `count`
+        from t_model_proc_node_type
+        union all
+        select
+        '自定义组件' as name,
+         count(id) as `count`
+         from t_model_proc_share_component
+         where status = 1 and tenant_id = #{tenantId}
+    </select>
+
+    <select id="countDataSet" parameterType="long" resultType="long">
+        select count(1) from t_data_set where tenant_id = #{tenantId}
+    </select>
+
+    <select id="invocationTrend" resultType="com.ikas.ai.server.module.dashboard.model.InvocationTrendVO">
+        select
+        DATE_FORMAT(create_time,'%Y-%m-%d') as `date`,
+        count(1) as `count`
+        from t_model_app_usage
+        <where>
+            tenant_id = #{tenantId} and run_time != -1
+            <if test="queryTag !=null and queryTag!='' and queryTag == 'week'">
+                and create_time between DATE_SUB(CURDATE(),INTERVAL 7 DAY) and CURDATE()
+            </if>
+            <if test="queryTag !=null and queryTag!='' and queryTag == 'month'">
+                and create_time between DATE_SUB(CURDATE(),INTERVAL 30 DAY) and CURDATE()
+            </if>
+            <if test="queryTag !=null and queryTag!='' and queryTag == 'half'">
+                and create_time between DATE_SUB(CURDATE(),INTERVAL 180 DAY) and CURDATE()
+            </if>
+            <if test="queryTag !=null and queryTag!='' and queryTag == 'year'">
+                and create_time between DATE_SUB(CURDATE(),INTERVAL 365 DAY) and CURDATE()
+            </if>
+        </where>
+        group by DATE_FORMAT(create_time,'%Y-%m-%d')
+    </select>
+
+    <!--模型调用top10-->
+    <select id="invocationTop10" resultType="com.ikas.ai.server.module.dashboard.model.InvocationTopVO">
+        select tmp.serviceName, tmp.serviceType, tmp.publisher, count(1) as `count`, tmp.`success`  from (
+           select
+            t1.name as serviceName,
+            case t1.type when 1 then '批处理' when 2 then '流处理' else '同步处理' end as serviceType,
+            t2.user_name as publisher,
+            t.id,
+            t.run_time as runTime,
+            t.success
+                from
+                t_model_app_usage t left join t_sys_user t2 on t.user_id = t2.id
+                left join t_model_app t1 on t.app_id = t1.id
+                <where>
+                    t.tenant_id = #{tenantId} and t.run_time != -1
+                    <if test="queryTag!=null and queryTag!='' and queryTag=='one_day'">
+                        and t.create_time between DATE_SUB(CURDATE(),INTERVAL 1 DAY) and CURDATE()
+                    </if>
+                    <if test="queryTag!=null and queryTag!='' and queryTag=='three_day'">
+                        and t.create_time between DATE_SUB(CURDATE(),INTERVAL 3 DAY) and CURDATE()
+                    </if>
+                    <if test="queryTag!=null and queryTag!='' and queryTag=='week'">
+                        and t.create_time between DATE_SUB(CURDATE(),INTERVAL 1 WEEK) and CURDATE()
+                    </if>
+                </where>
+        ) tmp group by tmp.serviceName, success
+    </select>
+
+    <select id="listProjectInfo" parameterType="long" resultType="com.ikas.ai.server.module.resource.model.vo.ResourceUseRespVO">
+        select
+        distinct
+        a.id as appId,
+        a.version_id as versionId,
+        a.type,
+        (select current_proc_instance_id from t_publish_model_proc where id = a.version_id and model_proc_def_id = c.id ) as objectId,
+        a.project_id as projectId,b.name as projectName,
+        a.flow_id as flowId, c.name as flowName, '应用服务' as serviceName
+        from t_model_app a
+        left join t_model_project b on a.project_id = b.id
+        left join t_model_proc_def c on a.flow_id = c.id
+        left join t_model_proc_instance d on a.flow_id = d.model_proc_def_id
+        <where>
+            (a.type = 2 and a.status = 2) or (a.type != 2 and a.enabled=1)
+            <if test="tenantId != null">
+                and a.tenant_id = #{tenantId}
+            </if>
+        </where>
+        union
+        select
+        distinct
+        0 as appId,
+        -1 as versionId,
+        0 as type,
+        a.current_proc_instance_id as objectId,
+        a.model_project_id as projectId, b.name as projectName,
+        a.id as flowId, a.name as flowName, '建模服务' as serviceName
+        from t_model_proc_def a
+        left join t_model_proc_instance a1 on a.id = a1.model_proc_def_id
+        left join t_model_project b on a.model_project_id = b.id
+        <where>
+            a1.status = 2
+            <if test="tenantId != null">
+                and a.tenant_id = #{tenantId}
+            </if>
+        </where>
+    </select>
+
+    <select id="listTenantProjectInfo" parameterType="long" resultType="com.ikas.ai.server.module.resource.model.vo.ResourceUseRespVO">
+        select * from
+        (
+            select
+            distinct
+            a.tenant_id,
+            d.name as tenant_name,
+            a.id as appId,
+            a.version_id as versionId,
+            a.type,
+            (select current_proc_instance_id from t_publish_model_proc where id = a.version_id and model_proc_def_id = c.id ) as objectId,
+            a.project_id as projectId,b.name as projectName,
+            a.flow_id as flowId, c.name as flowName, '推理服务' as serviceName
+            from t_model_app a
+            left join t_model_project b on a.project_id = b.id
+            left join t_model_proc_def c on a.flow_id = c.id
+            left join t_sys_tenant d on a.tenant_id = d.id
+            where a.status !=4 and d.status = 1
+            union all
+            select
+            distinct
+            a.tenant_id,
+            c.name as tenant_name,
+            0 as appId,
+            -1 as versionId,
+            0 as type,
+            a.current_proc_instance_id as objectId,
+            a.model_project_id as projectId, b.name as projectName,
+            a.id as flowId, a.name as flowName, '训练服务' as serviceName
+            from t_model_proc_def a
+            left join t_model_project b on a.model_project_id = b.id
+            left join t_sys_tenant c on a.tenant_id = c.id
+            where c.status = 1
+        ) tb where tenant_id != 999999 and tenant_name is not null
+    </select>
+
+    <!-- ===================== 汇总相关查询======================== -->
+    <select id="countTemplate" parameterType="long" resultType="long">
+        select count(1) as num from t_template where status = 1 and tenant_id = #{tenantId}
+    </select>
+    <select id="countAlgorithmModel" parameterType="long" resultType="long">
+        select count(1) as num from t_model_market where model_audit_status = 1 and tenant_id = #{tenantId}
+    </select>
+    <select id="countSysComp" parameterType="long" resultType="long">
+        select count(type_name) as num from t_model_proc_node_type where obsolete=0 and enable = 1
+    </select>
+    <select id="countCustomComp" parameterType="long" resultType="long">
+        select count(id) as num from t_model_proc_share_component
+        where status = 1 and tenant_id = #{tenantId}
+    </select>
+    <select id="countApiNum" parameterType="long" resultType="long">
+        select count(1) as num from t_data_source where type = 'API' and tenant_id = #{tenantId}
+    </select>
+    <select id="countFileNum" parameterType="long" resultType="long">
+        select (select count(1) as num from t_data_source where type = 'FILE' and tenant_id = #{tenantId}) + (select sum(ifnull(extend,0)) as num from t_data_source where type = 'DIR' and tenant_id = #{tenantId})
+        as num
+    </select>
+    <select id="countDatabaseNum" parameterType="long" resultType="long">
+        select count(1) as num from t_data_source where type = 'JDBC' and tenant_id = #{tenantId}
+    </select>
+    <select id="countDataSetNum" parameterType="long" resultType="long">
+        select count(1) as num from t_data_set_resource where tenant_id = #{tenantId}
+    </select>
+    <select id="countStreamNum" parameterType="long" resultType="long">
+        select count(1) as num from t_data_source where type = 'STREAM' and tenant_id = #{tenantId}
+    </select>
+    <select id="countTableNum" parameterType="long" resultType="long">
+        select sum(table_count) as num
+        from
+        (
+            select distinct database_type,database_name,table_count,tenant_id from t_data_source_count_tables where tenant_id = #{tenantId}
+        ) t
+        group by tenant_id
+    </select>
+    <!-- ===================== 汇总相关查询======================== -->
+</mapper>

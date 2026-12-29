@@ -1,0 +1,632 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.datasource.dao.DataSourceDAO">
+    <!-- 通用查询映射结果 -->
+    <resultMap id="BaseResultMap" type="com.ikas.ai.resourcecenter.module.datasource.model.po.DataSource">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="name" property="name"/>
+        <result column="type" property="type"/>
+        <result column="sub_type" property="subType"/>
+        <result column="link_state" property="linkState"/>
+        <result column="remark" property="remark"/>
+        <result column="config" property="config"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="extend" property="extend"/>
+
+    </resultMap>
+
+    <sql id="datasourceType0">
+        t.id, t.name, t.type, t.sub_type, t.link_state, t.use_state, t.remark, t.extend,
+        t.create_by, t.create_time, t.update_by, t.update_time, t.tenant_id, t.config
+    </sql>
+
+
+    <update id="batchUpdateLinkStateById">
+        <foreach collection="list" item="item" separator=";">
+            UPDATE t_data_source
+            SET link_state = #{linkState}
+            WHERE id = #{item.id}
+        </foreach>
+    </update>
+
+    <select id="listDataSourceByUser" resultType="com.ikas.ai.resourcecenter.module.datasource.model.po.DataSource">
+        SELECT DISTINCT t3.* FROM (
+        <!--1.查询自己创建的 -->
+        SELECT *
+        FROM t_data_source t
+        WHERE t.create_by = #{user.userName}
+        AND t.tenant_id = #{user.tenantId}
+        UNION
+        <!--2.查询授权公共的 -->
+        SELECT *
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a left join t_object_authorization b on a.authorization_id = b.id
+            WHERE b.is_public = 1
+            AND a.type IN ('JDBC','API','FILE','DIR','STREAM')
+            AND t.id = b.object_id
+            AND a.tenant_id = #{user.tenantId}
+        )
+        UNION
+        <!--2.1 查询数据库授权公共的 -->
+        SELECT *
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization_db a left join t_object_authorization b on a.authorization_id = b.id
+            WHERE b.is_public = 1
+            AND t.id = a.object_id
+            AND a.tenant_id = #{user.tenantId}
+        )
+        UNION
+        <!--3.1 查询别人授权的jdbc -->
+        SELECT *
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization_db d left join t_object_authorization b on d.authorization_id = b.id
+            WHERE b.is_public = 0
+            AND d.tenant_id = #{user.tenantId}
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+            )
+            AND t.id = b.object_id
+        )
+        UNION
+        <!--3.2 查询别人授权的api -->
+        SELECT *
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_api d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'API'
+        AND a.tenant_id = #{user.tenantId}
+        AND (d.user_id = #{user.id}
+        <if test="user.orgId != null">
+            OR d.org_id = #{user.orgId}
+        </if>
+        <if test="user.roleIds != null and user.roleIds.size()>0">
+            OR d.role_id IN
+            <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                #{roleId}
+            </foreach>
+        </if>
+        <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+            OR d.group_id in
+            <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                #{groupId}
+            </foreach>
+        </if>
+        )
+        AND t.id = a.object_id
+        )
+        UNION
+        <!--3.3查询别人授权的file -->
+        SELECT *
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_file d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'FILE'
+        AND a.tenant_id = #{user.tenantId}
+        AND (d.user_id = #{user.id}
+        <if test="user.orgId != null">
+            OR d.org_id = #{user.orgId}
+        </if>
+        <if test="user.roleIds != null and user.roleIds.size()>0">
+            OR d.role_id IN
+            <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                #{roleId}
+            </foreach>
+        </if>
+        <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+            OR d.group_id in
+            <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                #{groupId}
+            </foreach>
+        </if>
+        )
+        AND t.id = a.object_id
+        )
+        UNION
+        <!--3.4查询别人授权的dir -->
+        SELECT *
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a,
+            t_object_authorization_dir d
+            WHERE a.id = d.authorization_id
+            AND a.is_public = 0
+            AND a.type = 'DIR'
+            AND a.tenant_id = #{user.tenantId}
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+            )
+            AND t.id = a.object_id
+        )
+        UNION
+        <!--3.5查询别人授权的stream -->
+        SELECT *
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a,
+            t_object_authorization_stream d
+            WHERE a.id = d.authorization_id
+            AND a.is_public = 0
+            AND a.type = 'STREAM'
+            AND a.tenant_id = #{user.tenantId}
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+            )
+            AND t.id = a.object_id
+        )
+        ) t3 WHERE 1=1
+        <if test="dto.name != null and dto.name != ''">
+            AND t3.name LIKE concat('%',#{dto.name},'%')
+        </if>
+        <if test="dto.subType != null and dto.subType != ''">
+            AND t3.sub_type = #{dto.subType}
+        </if>
+        <if test="dto.useState != null">
+            AND t3.use_state = #{dto.useState}
+        </if>
+        ORDER BY t3.create_time DESC
+    </select>
+
+    <select id="pageQuery" resultType="com.ikas.ai.resourcecenter.module.datasource.model.po.DataSource">
+        select <include refid="datasourceType0"/> from t_data_source t
+        <where>
+            t.tenant_id = #{user.tenantId}
+            <if test="dto.name != null and dto.name != ''">
+                AND t.name LIKE concat('%',#{dto.name},'%')
+            </if>
+            <if test="type!=null and type!= ''">
+                AND t.type = #{type}
+            </if>
+            <if test="dto.subType != null and dto.subType != ''">
+                AND t.sub_type = #{dto.subType}
+            </if>
+            <if test="dto.useState != null">
+                AND t.use_state = #{dto.useState}
+            </if>
+            ORDER BY t.create_time DESC
+        </where>
+    </select>
+
+    <select id="listPartDataSourceByUser" resultType="com.ikas.ai.resourcecenter.module.datasource.model.po.DataSource">
+        SELECT DISTINCT t3.* FROM (
+        <!--1.查询自己创建的 -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.create_by = #{user.userName}
+        AND t.tenant_id = #{user.tenantId}
+        UNION
+        <!--2.查询授权公共的 -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a
+            WHERE a.is_public = 1
+            AND a.type IN ('API','FILE','DIR','STREAM')
+            AND t.id = a.object_id
+            AND a.tenant_id = #{user.tenantId}
+        )
+        UNION
+        <!--2.1 查询JDBC授权公共的 -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization_db a left join t_object_authorization b on a.authorization_id = b.id
+            WHERE b.is_public = 1
+            AND t.id = b.object_id
+            AND a.tenant_id = #{user.tenantId}
+        )
+        UNION
+        <!--3.1查询别人授权的jdbc -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization_db a left join t_object_authorization b on a.authorization_id = b.id
+            WHERE b.is_public = 0
+            AND a.tenant_id = #{user.tenantId}
+            AND (a.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR a.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR a.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR a.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+            )
+            AND t.id = b.object_id
+        )
+        UNION
+        <!--3.2 查询别人授权的api -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a,
+            t_object_authorization_api d
+            WHERE a.id = d.authorization_id
+            AND a.is_public = 0
+            AND a.type = 'API'
+            AND a.tenant_id = #{user.tenantId}
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+        )
+        AND t.id = a.object_id
+        )
+        UNION
+        <!--3.3 查询别人授权的file -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a,
+            t_object_authorization_file d
+            WHERE a.id = d.authorization_id
+            AND a.is_public = 0
+            AND a.type = 'FILE'
+            AND a.tenant_id = #{user.tenantId}
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+        )
+        AND t.id = a.object_id
+        )
+        UNION
+        <!--3.4 查询别人授权的dir -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a,
+            t_object_authorization_dir d
+            WHERE a.id = d.authorization_id
+            AND a.is_public = 0
+            AND a.type = 'DIR'
+            AND a.tenant_id = #{user.tenantId}
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+            )
+            AND t.id = a.object_id
+        )
+        UNION
+        <!--3.5 查询别人授权的stream -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.tenant_id = #{user.tenantId}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a,
+            t_object_authorization_stream d
+            WHERE a.id = d.authorization_id
+            AND a.is_public = 0
+            AND a.type = 'STREAM'
+            AND a.tenant_id = #{user.tenantId}
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+            )
+            AND t.id = a.object_id
+        )
+        ) t3 WHERE 1=1
+        <if test="dto.name != null and dto.name != ''">
+            AND t3.name LIKE concat('%',#{dto.name},'%')
+        </if>
+        <if test="dto.subType != null and dto.subType != ''">
+            AND t3.sub_type = #{dto.subType}
+        </if>
+        <if test="dto.useState != null">
+            AND t3.use_state = #{dto.useState}
+        </if>
+        ORDER BY t3.create_time DESC
+    </select>
+
+    <select id="listSpecificDataSourceByUser"
+            resultType="com.ikas.ai.resourcecenter.module.datasource.model.po.DataSource">
+        SELECT DISTINCT t3.* FROM (
+        <!--1.查询自己创建的 -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE t.create_by = #{user.userName}
+        AND t.tenant_id = #{user.tenantId}
+        AND t.type = #{type}
+        UNION
+        <!--2.查询授权公共的 -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE 1=1
+        AND t.type = #{type}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a
+            WHERE a.is_public = 1
+            AND a.tenant_id = #{user.tenantId}
+            AND a.type =
+            <choose>
+                <when test="type =='JDBC'">'JDBC'</when>
+                <when test="type =='API'">'API'</when>
+                <when test="type =='FILE'">'FILE'</when>
+                <when test="type =='DIR'">'DIR'</when>
+                <when test="type =='STREAM'">'STREAM'</when>
+            </choose>
+            AND t.id = a.object_id
+        )
+        UNION
+        <!--3.查询别人授权的 -->
+        SELECT
+        <include refid="datasourceType0"/>
+        FROM t_data_source t
+        WHERE 1=1
+        AND t.type = #{type}
+        AND EXISTS(
+            SELECT 1
+            FROM t_object_authorization a,
+            <choose>
+                <when test="type =='JDBC'">t_object_authorization_db</when>
+                <when test="type =='API'">t_object_authorization_api</when>
+                <when test="type =='FILE'">t_object_authorization_file</when>
+                <when test="type =='DIR'">t_object_authorization_dir</when>
+                <when test="type =='STREAM'">t_object_authorization_stream</when>
+            </choose>
+            d
+            WHERE a.id = d.authorization_id
+            AND a.is_public = 0
+            AND a.tenant_id = #{user.tenantId}
+            AND a.type =
+            <choose>
+                <when test="type =='JDBC'">'JDBC'</when>
+                <when test="type =='API'">'API'</when>
+                <when test="type =='FILE'">'FILE'</when>
+                <when test="type =='DIR'">'DIR'</when>
+                <when test="type =='STREAM'">'STREAM'</when>
+            </choose>
+            AND (d.user_id = #{user.id}
+            <if test="user.orgId != null">
+                OR d.org_id = #{user.orgId}
+            </if>
+            <if test="user.roleIds != null and user.roleIds.size()>0">
+                OR d.role_id IN
+                <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                    #{roleId}
+                </foreach>
+            </if>
+            <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                OR d.group_id in
+                <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                    #{groupId}
+                </foreach>
+            </if>
+            )
+            AND t.id = a.object_id
+            )
+        ) t3 WHERE 1=1
+        <if test="dto.name != null and dto.name != ''">
+            AND t3.name LIKE concat('%',#{dto.name},'%')
+        </if>
+        <if test="dto.subType != null and dto.subType != ''">
+            AND t3.sub_type = #{dto.subType}
+        </if>
+        <if test="dto.useState != null">
+            AND t3.use_state = #{dto.useState}
+        </if>
+        ORDER BY t3.create_time DESC
+    </select>
+
+    <select id="listJDBCDataSourceByUser"
+            resultType="com.ikas.ai.resourcecenter.module.datasource.model.po.DataSource">
+        SELECT DISTINCT t3.* FROM (
+            <!--1.查询自己创建的 -->
+            SELECT
+            <include refid="datasourceType0"/>
+            FROM t_data_source t
+            WHERE t.create_by = #{user.userName}
+            AND t.tenant_id = #{user.tenantId}
+            AND t.type = #{type}
+            UNION
+            <!--2.查询授权公共的 -->
+            SELECT
+            <include refid="datasourceType0"/>
+            FROM t_data_source t
+            WHERE t.type = #{type}
+            AND EXISTS(
+                SELECT 1
+                FROM t_object_authorization_db a left join t_object_authorization b on a.authorization_id = b.id
+                WHERE b.is_public = 1
+                AND a.tenant_id = #{user.tenantId}
+                AND t.id = b.object_id
+            )
+            UNION
+            <!--3.查询别人授权的 -->
+            SELECT
+            <include refid="datasourceType0"/>
+            FROM t_data_source t
+            WHERE t.type = #{type}
+            AND EXISTS(
+                SELECT 1
+                FROM t_object_authorization_db a left join t_object_authorization b on a.authorization_id = b.id
+                WHERE b.is_public = 0
+                AND a.tenant_id = #{user.tenantId}
+                AND (a.user_id = #{user.id}
+                <if test="user.orgId != null">
+                    OR a.org_id = #{user.orgId}
+                </if>
+                <if test="user.roleIds != null and user.roleIds.size()>0">
+                    OR a.role_id IN
+                    <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                        #{roleId}
+                    </foreach>
+                </if>
+                <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+                    OR a.group_id in
+                    <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                        #{groupId}
+                    </foreach>
+                </if>
+                )
+                AND t.id = b.object_id
+            )
+        ) t3 WHERE 1=1
+        <if test="dto.name != null and dto.name != ''">
+            AND t3.name LIKE concat('%',#{dto.name},'%')
+        </if>
+        <if test="dto.subType != null and dto.subType != ''">
+            AND t3.sub_type = #{dto.subType}
+        </if>
+        <if test="dto.useState != null">
+            AND t3.use_state = #{dto.useState}
+        </if>
+        ORDER BY t3.create_time DESC
+    </select>
+    
+    <select id="getSysDictItemByCode" resultType="com.ikas.ai.common.model.SysDictItem">
+        select item.* from t_sys_dict dict left join t_sys_dict_item item on(dict.id=item.dict_id)
+        where dict.code=#{code}
+    </select>
+
+</mapper>

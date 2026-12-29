@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ikas.ai.server.module.resource.dao.ResourceAnalysisDao">
+
+    <select id="selectTenantResource" parameterType="com.ikas.ai.server.module.resource.model.ResourceUseQuery"
+            resultType="com.ikas.ai.server.module.resource.model.vo.ResourceUseRespVO">
+        select
+        distinct
+        a.id as appId, a.version_id as versionId,a.type,
+        (select current_proc_instance_id from t_publish_model_proc where id = a.version_id and model_proc_def_id = c.id) as objectId,
+        a.name, case a.type when 1 then '批处理' when 2 then '流处理' when 3 then '同步处理' else '-' end as appType,
+        a.project_id as projectId, b.name as projectName, '已发布' as isPublish, a.flow_id as flowId, c.name as
+        flowName, '应用服务' as serviceName,
+        a.tenant_id as tenantId
+        from t_model_app a
+        left join t_model_project b on a.project_id = b.id
+        left join t_model_proc_def c on a.flow_id = c.id
+        left join t_model_proc_instance d on a.flow_id = d.model_proc_def_id
+        <where>
+            a.tenant_id = #{tenantId} and (a.type = 2 and a.status = 2) or (a.type != 2 and a.enabled=1)
+            <if test="projectId != null">
+                and a.project_id = #{projectId}
+            </if>
+        </where>
+        union
+        select
+        distinct
+        0 as appId, -1 as versionId, '0' as type,
+        a.current_proc_instance_id as objectId,
+        '-' as name , '-' as appType, a.model_project_id as projectId, b.name as projectName,
+        '未发布' as isPublish, a.id as flowId, a.name as flowName, '建模服务' as serviceName,
+        a.tenant_id as tenantId
+        from t_model_proc_def a
+        left join t_model_proc_instance a1 on a.id = a1.model_proc_def_id
+        left join t_model_project b on a.model_project_id = b.id
+        <where>
+            a.tenant_id = #{tenantId} and a1.status = 2
+            <if test="projectId != null">
+                and a.model_project_id = #{projectId}
+            </if>
+        </where>
+    </select>
+
+    <select id="usePageQuery" parameterType="com.ikas.ai.server.module.resource.model.ResourceUseQuery"
+            resultType="com.ikas.ai.server.module.resource.model.vo.ResourceUseRespVO">
+        select
+        distinct
+        a.id as appId, a.version_id as versionId,a.type,
+        (select current_proc_instance_id from t_publish_model_proc where id = a.version_id and model_proc_def_id = c.id ) as objectId,
+        a.name, case a.type when 1 then '批处理' when 2 then '流处理' when 3 then '同步处理' else '-' end as appType,
+        a.project_id as projectId, b.name as projectName, '已发布' as isPublish, a.flow_id as flowId, c.name as
+        flowName,'应用服务' as serviceName,
+        a.tenant_id as tenantId
+        from t_model_app a
+        left join t_model_project b on a.project_id = b.id
+        left join t_model_proc_def c on a.flow_id = c.id
+        left join t_model_proc_instance d on a.flow_id = d.model_proc_def_id
+        <where>
+            a.tenant_id = #{tenantId}
+            <if test="name != null and name !=''">
+                and a.name like CONCAT('%',#{name},'%')
+            </if>
+            <if test="appType != null">
+                and a.type = #{appType}
+            </if>
+            <if test="projectId != null">
+                and a.project_id = #{projectId}
+            </if>
+            <if test="status!=null">
+                and a.status = #{status}
+            </if>
+        </where>
+        union
+        select
+        distinct
+        0 as appId, -1 as versionId, '0' as type,
+        a.current_proc_instance_id as objectId,
+        '-' as name , '-' as appType, a.model_project_id as projectId, b.name as projectName,
+        '未发布' as isPublish, a.id as flowId, a.name as flowName, '建模服务' as serviceName,
+        a.tenant_id as tenantId
+        from t_model_proc_def a
+        left join t_model_project b on a.model_project_id = b.id
+        <where>
+            a.tenant_id = #{tenantId}
+            <if test="projectId != null">
+                and a.model_project_id = #{projectId}
+            </if>
+        </where>
+    </select>
+
+    <select id="publishPageQuery" parameterType="com.ikas.ai.server.module.resource.model.ResourceUseQuery"
+            resultType="com.ikas.ai.server.module.resource.model.vo.ResourceUseRespVO">
+        select
+         distinct
+         a.id as appId,
+        (select current_proc_instance_id from t_publish_model_proc where id = a.version_id and model_proc_def_id = c.id )  as objectId,
+         a.version_id as versionId,
+         a.name, a.type, case a.type when 1 then '批处理' when 2 then '流处理' when 3 then '同步处理' else '-' end as appType,
+         a.project_id as projectId,b.name as projectName, '已发布' as isPublish, a.flow_id as flowId, c.name as flowName, '应用服务' as serviceName,
+         a.tenant_id as tenantId
+        from t_model_app a
+        left join t_model_project b on a.project_id = b.id
+        left join t_model_proc_def c on a.flow_id = c.id
+        left join t_model_proc_instance d on a.flow_id = d.model_proc_def_id
+        <where>
+            a.tenant_id = #{tenantId}
+            <if test="name != null and name !=''">
+                and a.name like CONCAT('%',#{name},'%')
+            </if>
+            <if test="appType != null">
+                and a.type = #{appType}
+            </if>
+            <if test="projectId != null">
+                and a.project_id = #{projectId}
+            </if>
+        </where>
+        order by a.create_time desc
+    </select>
+
+    <select id="unPublishPageQuery" parameterType="com.ikas.ai.server.module.resource.model.ResourceUseQuery"
+            resultType="com.ikas.ai.server.module.resource.model.vo.ResourceUseRespVO">
+        select
+        distinct
+        a.current_proc_instance_id as objectId,
+        -1 as versionId,
+        '-' as name , 0 as type, '-' as appType, a.model_project_id as projectId, b.name as projectName, '未发布' as isPublish,a.id as flowId, a.name as flowName,
+        '建模服务' as serviceName, a.tenant_id as tenantId
+        from t_model_proc_def a
+        left join t_model_project b on a.model_project_id = b.id
+        <where>
+            a.tenant_id = #{tenantId}
+            <if test="projectId != null">
+                and a.model_project_id = #{projectId}
+            </if>
+        </where>
+        order by a.create_time desc
+    </select>
+
+    <select id="selectAll" parameterType="long" resultType="com.ikas.ai.server.module.model.model.dto.ModelAppResourceDTO">
+        select
+        a.id as objectId,
+        a.project_id as projectId,
+        a.flow_id as flowId,
+        b.current_proc_instance_id as flowInstanceId
+        from t_model_app a
+        left join t_model_proc_def b on a.flow_id = b.id
+        where a.tenant_id = #{tenantId} and a.status = 2
+        union
+        select
+        a.current_proc_instance_id as objectId,
+        a.model_project_id as projectId,
+        a.id as flowId,
+        a.current_proc_instance_id as flowInstanceId
+        from t_model_proc_def a
+        left join t_model_proc_instance b on a.id = b.model_proc_def_id
+        where a.tenant_id = #{tenantId} and b.status = 2
+    </select>
+
+</mapper>

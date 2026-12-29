@@ -1,0 +1,9 @@
+SET FOREIGN_KEY_CHECKS=0;
+
+ALTER TABLE `ai_model_foshan_20250515`.`t_mete_mete` MODIFY COLUMN `source_point` varchar(150) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT '源点' AFTER `mete_name`;
+
+ALTER TABLE `ai_model_foshan_20250515`.`t_model_proc_node_exec` MODIFY COLUMN `props` text CHARACTER SET utf8 COLLATE utf8_general_ci NULL COMMENT '流程参数' AFTER `column_type`;
+
+ALTER TABLE `ai_model_foshan_20250515`.`t_model_proc_node_type` ADD COLUMN `display` tinyint(2) NULL DEFAULT 1 COMMENT '1=默认显示 0=不显示' AFTER `enable`;
+
+SET FOREIGN_KEY_CHECKS=1;

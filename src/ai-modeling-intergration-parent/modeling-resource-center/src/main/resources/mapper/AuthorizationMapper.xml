@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.authorization.dao.AuthorizationDao">
+
+    <resultMap type="com.ikas.ai.resourcecenter.module.authorization.model.Authorization" id="AuthorizationMap">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="type" column="type" jdbcType="VARCHAR"/>
+        <result property="objectId" column="object_id" jdbcType="INTEGER"/>
+        <result property="isPublic" column="is_public" jdbcType="VARCHAR"/>
+        <result property="tenantId" column="tenant_id" jdbcType="INTEGER"/>
+        <result property="createBy" column="create_by" jdbcType="VARCHAR"/>
+        <result property="createTime" column="create_time" jdbcType="TIMESTAMP"/>
+        <result property="updateBy" column="update_by" jdbcType="VARCHAR"/>
+        <result property="updateTime" column="update_time" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 批量插入 -->
+    <insert id="insertBatch" keyProperty="id" useGeneratedKeys="true">
+        insert into resource_center.t_object_authorization(type, object_id, is_public, tenant_id, create_by, create_time, update_by, update_time)
+        values
+        <foreach collection="entities" item="entity" separator=",">
+        (#{entity.type}, #{entity.objectId}, #{entity.isPublic}, #{entity.tenantId}, #{entity.createBy}, #{entity.createTime}, #{entity.updateBy}, #{entity.updateTime})
+        </foreach>
+    </insert>
+    <!-- 批量插入或按主键更新 -->
+    <insert id="insertOrUpdateBatch" keyProperty="id" useGeneratedKeys="true">
+        insert into resource_center.t_object_authorization(type, object_id, is_public, tenant_id, create_by, create_time, update_by, update_time)
+        values
+        <foreach collection="entities" item="entity" separator=",">
+            (#{entity.type}, #{entity.objectId}, #{entity.isPublic}, #{entity.tenantId}, #{entity.createBy}, #{entity.createTime}, #{entity.updateBy}, #{entity.updateTime})
+        </foreach>
+        on duplicate key update
+         type = values(type) , object_id = values(object_id) , is_public = values(is_public) , tenant_id = values(tenant_id) , create_by = values(create_by) , create_time = values(create_time) , update_by = values(update_by) , update_time = values(update_time)
+    </insert>
+
+    <!--<select id="selectByIds" resultType="com.ikas.ai.resourcecenter.module.authorization.model.Authorization">
+        select t1.* from t_object_authorization_detail t
+        left join t_object_authorization t1 on t.authorization_id = t1.id
+        where t.user_id = #{userId} and t.tenant_id = #{tenantId}
+        and t1.id in
+        <foreach collection="idList" item="id" open="(" close=")" separator=",">
+            #{id}
+        </foreach>
+    </select>-->
+
+    <delete id="remove">
+           delete from t_object_authorization_detail where authorization_id = #{authId};
+           delete from t_object_authorization_db where authorization_id = #{authId};
+           delete from t_object_authorization where id = #{authId};
+    </delete>
+
+    <delete id="removeDetail">
+        delete from t_object_authorization_detail where authorization_id = #{authId}
+    </delete>
+
+    <delete id="removeDB">
+        delete from t_object_authorization_db where authorization_id = #{authId}
+    </delete>
+
+    <delete id="removeAuthorization">
+        delete from t_object_authorization where id = #{authId}
+    </delete>
+
+
+    <select id="selectDataBaseByUser" parameterType="com.ikas.ai.common.model.SysUser" resultType="com.ikas.ai.resourcecenter.module.authorization.model.AuthorizationDB">
+        select t1.* from
+        t_object_authorization_db t1
+        left join t_object_authorization t2 on t1.authorization_id = t2.id
+        where t1.user_id = #{id} and t1.tenant_id = #{tenantId}
+    </select>
+
+    <select id="getUserListByType" resultType="long">
+        <if test="name!=null and name!='' and name == 'org'">
+            select id from t_sys_user where org_id = #{objectId} and tenant_id = #{tenantId}
+        </if>
+        <if test="name!=null and name!='' and name == 'role'">
+            select t.id from t_sys_user t right join t_sys_user_role t1 on t1.user_id = t.id
+            where t.tenant_id = #{tenantId} and t1.role_id = #{objectId}
+        </if>
+        <if test="name!=null and name!='' and name == 'group'">
+            select t.id from t_sys_user t right join t_sys_work_group_user t1 on t1.user_id = t.id
+            where t.tenant_id = #{tenantId} and t1.work_group_id = #{objectId}
+        </if>
+    </select>
+
+    <select id="selectModelByUser" parameterType="com.ikas.ai.common.model.SysUser" resultType="com.ikas.ai.resourcecenter.module.authorization.model.vo.ModelAuthorizationVO">
+        select t1.* from
+        t_object_authorization_detail t1
+        left join t_object_authorization t2 on t1.authorization_id = t2.id
+        where t1.user_id = #{id} and t1.tenant_id = #{tenantId}
+    </select>
+
+    <select id="selectComponentByUser" parameterType="com.ikas.ai.common.model.SysUser" resultType="com.ikas.ai.resourcecenter.module.authorization.model.vo.ComponentAuthorizationVO">
+        select t1.* from
+        t_object_authorization_detail t1
+        left join t_object_authorization t2 on t1.authorization_id = t2.id
+        where t1.user_id = #{id} and t1.tenant_id = #{tenantId}
+    </select>
+
+    <select id="selectTemplateByUser" resultType="com.ikas.ai.resourcecenter.module.authorization.model.vo.TemplateAuthorizationVO">
+        select t1.* from
+        t_object_authorization_detail t1
+        left join t_object_authorization t2 on t1.authorization_id = t2.id
+        where t1.user_id = #{id} and t1.tenant_id = #{tenantId}
+    </select>
+
+    <select id="selectDataSetByUser" resultType="com.ikas.ai.resourcecenter.module.authorization.model.vo.DataSetAuthorizationVO">
+        select t1.* from
+        t_object_authorization_detail t1
+        left join t_object_authorization t2 on t1.authorization_id = t2.id
+        where t1.user_id = #{id} and t1.tenant_id = #{tenantId}
+    </select>
+
+    <delete id="removeByTenantObj">
+        DELETE FROM t_object_authorization WHERE object_id = #{objectId} AND tenant_id = #{tenantId}
+    </delete>
+
+    <select id="selectAuthorizations" resultType="com.ikas.ai.resourcecenter.module.authorization.model.vo.AuthorizationVO">
+        select a.* from t_object_authorization a
+        <where>
+            a.type = #{type}
+            and a.object_id = #{objectId}
+            and a.tenant_id = #{tenantId}
+        </where>
+    </select>
+
+    <delete id="deleteExist">
+        <if test="type != null and type != ''">
+            delete from
+            <if test="type == 'JDBC'">
+                t_object_authorization_db
+            </if>
+            <if test="type == 'API'">
+                t_object_authorization_api
+            </if>
+            <if test="type == 'FILE'">
+                t_object_authorization_file
+            </if>
+            <if test="type == 'DIR'">
+                t_object_authorization_dir
+            </if>
+            <if test="type == 'STREAM'">
+                t_object_authorization_stream
+            </if>
+            <where>
+                authorization_id = #{authId} and tenant_id = #{tenantId}
+            </where>
+        </if>
+    </delete>
+
+    <select id="selectMyAuthorizationList" resultType="com.ikas.ai.resourcecenter.module.authorization.model.Authorization">
+        select a.* from
+        t_object_authorization a
+        <if test="type == 'JDBC'">
+            left join t_object_authorization_db b on a.id = b.authorization_id
+        </if>
+        <if test="type == 'API'">
+            left join t_object_authorization_api b on a.id = b.authorization_id
+        </if>
+        <if test="type == 'FILE'">
+            left join t_object_authorization_file b on a.id = b.authorization_id
+        </if>
+        <if test="type == 'DIR'">
+            left join t_object_authorization_dir b on a.id = b.authorization_id
+        </if>
+        <if test="type == 'STREAM'">
+            left join t_object_authorization_stream b on a.id = b.authorization_id
+        </if>
+        <if test="type == 'DATASET' or type == 'MODEL' or type == 'COMPONENT' or type == 'TEMPLATE'">
+            left join t_object_authorization_detail b on a.id = b.authorization_id
+        </if>
+        <where>
+            a.tenant_id = #{sysUser.tenantId}
+            and a.object_id = #{objectId}
+            and (
+                (   a.is_public = 0
+                    and b.user_id = #{sysUser.id}
+                    <if test="groupIdList != null">
+                        or b.group_id in
+                        <foreach collection="groupIdList" item="id" open="(" close=")" separator=",">
+                            #{id}
+                        </foreach>
+                    </if>
+                    <if test="roleIdList != null">
+                        or b.role_id in
+                        <foreach collection="roleIdList" item="id" open="(" close=")" separator=",">
+                            #{id}
+                        </foreach>
+                    </if>
+                )
+                or a.is_public = 1
+            )
+        </where>
+    </select>
+
+</mapper>
+

@@ -1,0 +1,2 @@
+com.ikas.ai.common.satoken.config.SaTokenConfiguration
+com.ikas.ai.common.satoken.aop.PreAuthorizePlusAop

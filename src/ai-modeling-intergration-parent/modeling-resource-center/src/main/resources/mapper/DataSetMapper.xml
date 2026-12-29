@@ -1,0 +1,125 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.dataset.dao.DataSetDAO">
+    <resultMap id="baseResultMap" type="com.ikas.ai.resourcecenter.module.dataset.model.po.DataSet">
+        <id column="id" property="id"/>
+        <result column="tenant_id" property="tenantId"/>
+        <result column="name" property="name"/>
+        <result column="type" property="type"/>
+        <result column="source_type" property="sourceType"/>
+        <result column="descr" property="descr"/>
+        <result column="create_by" property="createBy"/>
+        <result column="create_time" property="createTime"/>
+        <result column="update_by" property="updateBy"/>
+        <result column="update_time" property="updateTime"/>
+        <result column="local_table_name" property="localTableName"/>
+        <result column="cluster_table_name" property="clusterTableName"/>
+        <result column="query_sql" property="querySql"/>
+        <result column="basic_setting" property="basicSetting"/>
+        <result column="superior_setting" property="superiorSetting"/>
+        <result column="source_id" property="sourceId"/>
+        <result column="main_database" property="mainDatabase"/>
+    </resultMap>
+
+    <select id="pageQuery" resultType="com.ikas.ai.resourcecenter.module.dataset.model.po.DataSet">
+        SELECT * FROM t_data_set_resource t
+        WHERE t.tenant_id = #{user.tenantId}
+        <if test="dto.name != null and dto.name != ''">
+            AND t.name LIKE concat('%',#{dto.name},'%')
+        </if>
+        <if test="dto.type != null and dto.type.size() > 0">
+            AND t.type IN
+            <foreach collection="dto.type" item="typeItem" open="(" close=")" separator=",">
+                #{typeItem}
+            </foreach>
+        </if>
+        ORDER BY t.create_time DESC
+    </select>
+
+    <select id="listDataSetByUser" resultType="com.ikas.ai.resourcecenter.module.dataset.model.po.DataSet">
+        SELECT * FROM (
+        <!--1.查询自己创建的 -->
+        SELECT *
+        FROM t_data_set_resource t
+        WHERE t.create_by = #{user.userName}
+        AND t.tenant_id = #{user.tenantId}
+        UNION
+        <!--2.查询授权公共的 -->
+        SELECT *
+        FROM t_data_set_resource t
+        WHERE 1=1
+        AND EXISTS(
+        SELECT 1
+        FROM t_object_authorization a
+        WHERE a.is_public = 1
+        AND a.type = 'DATASET'
+        AND t.id = a.object_id
+        AND a.tenant_id = #{user.tenantId}
+        )
+        UNION
+        <!--3.查询别人授权的 -->
+        SELECT *
+        FROM t_data_set_resource t
+        WHERE 1=1
+        AND EXISTS(
+        SELECT 1
+        FROM t_object_authorization a,
+        t_object_authorization_detail d
+        WHERE a.id = d.authorization_id
+        AND a.is_public = 0
+        AND a.type = 'DATASET'
+        AND (d.user_id = #{user.id}
+        <if test="user.orgId != null">
+            OR d.org_id = #{user.orgId}
+        </if>
+        <if test="user.roleIds != null and user.roleIds.size()>0">
+            OR d.role_id IN
+            <foreach collection="user.roleIds" item="roleId" open="(" close=")" separator=",">
+                #{roleId}
+            </foreach>
+        </if>
+        <if test="userWorkGroupIds != null and userWorkGroupIds.size()>0">
+            OR d.group_id in
+            <foreach collection="userWorkGroupIds" item="groupId" open="(" close=")" separator=",">
+                #{groupId}
+            </foreach>
+        </if>
+        )
+        AND t.id = a.object_id
+        )
+        ) t3 WHERE 1=1
+        <if test="dto.name != null and dto.name != ''">
+            AND t3.name LIKE concat('%',#{dto.name},'%')
+        </if>
+        <if test="dto.type != null and dto.type.size() > 0">
+            AND t3.type IN
+            <foreach collection="dto.type" item="typeItem" open="(" close=")" separator=",">
+                #{typeItem}
+            </foreach>
+        </if>
+        ORDER BY t3.create_time DESC
+    </select>
+    
+    <update id="setSuperiorSettingNull" parameterType="long">
+        UPDATE
+        t_data_set_resource
+        SET
+        superior_setting = null
+        WHERE
+        id = #{id}
+    </update>
+
+    <update id="setBasicSettingNull" parameterType="long">
+        UPDATE
+        t_data_set_resource
+        SET
+        basic_setting = null
+        WHERE
+        id = #{id}
+    </update>
+
+    <update id="delUserDept" parameterType="long">
+        update t_sys_user set org_id = null , org_code = null where org_id = #{deptId}
+    </update>
+
+</mapper>

@@ -1,0 +1,27 @@
+1. 数据库表结构同步，同步算法配置表（算法分类 t_model_proc_node_classify、算法节点 t_model_proc_node_type、算法参数配置 t_node_config_template），公式计算函数配置表（t_model_formula_function）
+2. 修复算法数据库输出
+
+
+3.更新数据库脚本:
+DROP TABLE IF EXISTS `t_object_authorization_db`;
+CREATE TABLE `t_object_authorization_db`  (
+  `id` bigint(20) NOT NULL COMMENT '主键',
+  `type` varchar(20) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NOT NULL COMMENT 'org：组织， role:角色， group :分组',
+  `authorization_id` bigint(20) NOT NULL COMMENT '授权主表id',
+  `database_name` varchar(100) CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci NULL DEFAULT NULL COMMENT '数据库名称',
+  `org_id` bigint(20) NULL DEFAULT NULL COMMENT '组织id',
+  `role_id` bigint(20) NULL DEFAULT NULL COMMENT '角色id',
+  `group_id` bigint(20) NULL DEFAULT NULL COMMENT '分组id',
+  `user_id` bigint(20) NULL DEFAULT NULL COMMENT '用户id',
+  `tenant_id` bigint(20) NOT NULL COMMENT '租户id',
+  PRIMARY KEY (`id`) USING BTREE,
+  UNIQUE INDEX `un_index_001`(`type`, `authorization_id`, `database_name`, `org_id`, `role_id`, `group_id`, `user_id`, `tenant_id`) USING BTREE
+) ENGINE = InnoDB CHARACTER SET = utf8mb4 COLLATE = utf8mb4_general_ci ROW_FORMAT = Dynamic;
+
+3.1 更新t_sys_menu表结构及数据；
+3.2 更新t_sys_dict_item 表结构和数据;
+
+4.nacos新增license关闭认证
+	# license
+	license.switch=8f28d3d178545c61ec19de547d543f9e
+	

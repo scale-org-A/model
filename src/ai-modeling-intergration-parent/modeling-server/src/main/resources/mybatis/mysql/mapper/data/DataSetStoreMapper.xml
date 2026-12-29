@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<!-- 这个Mapper.xml文件是自动生成的，不要在这个文件写业务脚本，防止再次生成会被覆盖 -->
+<mapper namespace="com.ikas.ai.server.module.data.dao.DataSetStoreDAO">
+
+    <!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.ikas.ai.server.module.data.entity.DataSetStore" id="tDataSetMap">
+        <result property="id" column="id"/>
+        <result property="dataSetId" column="data_set_id"/>
+        <result property="dataBase" column="database"/>
+        <result property="collection" column="collection"/>
+        <result property="columns" column="columns"/>
+        <result property="total" column="total"/>
+    </resultMap>
+
+    <sql id="BaseResult">
+            id,
+            data_set_id,
+            database,
+            collection,
+            columns,
+            total
+    </sql>
+
+    <select id="selectByDataSetId" resultType="com.ikas.ai.server.module.data.entity.DataSetStore">
+        SELECT *
+        FROM t_data_set_store
+        where data_set_id = #{dataSetId}
+    </select>
+
+    <select id="listCollectionNames" resultType="com.ikas.ai.server.module.data.entity.DataSetStore">
+        SELECT collection, distribute_collection, data_set_id
+        FROM t_data_set_store
+        where data_set_id IN
+        <foreach collection="setIds" open="(" close=")" separator="," item="id">
+            #{id}
+        </foreach>
+    </select>
+
+    <select id="getDataStoreByCollectionName" resultType="com.ikas.ai.server.module.data.entity.DataSetStore">
+        SELECT *
+        FROM t_data_set_store
+        where distribute_collection = #{distributeCollection} limit 1;
+    </select>
+</mapper>

@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.auth.dao.SysRoleDao">
+    <!-- 查询所有角色 -->
+    <select id="getRoles" resultType="com.ikas.ai.common.model.SysRole">
+        SELECT  r.id,
+                r.type,
+                r.name,
+                r.remark,
+                r.permission,
+                r.auth_range,
+                r.datarule,
+                r.create_by,
+                r.create_time
+        FROM t_sys_role r
+        <where>
+            <if test="name != null and name!=''"> and r.name LIKE CONCAT('%',#{name},'%')</if>
+            <if test="remark != null and remark!=''"> and r.remark LIKE CONCAT('%',#{remark},'%')</if>
+            <if test="tenantId!=null"> and r.tenant_id = #{tenantId}</if>
+        </where>
+    </select>
+
+    <select id="getRole" resultType="com.ikas.ai.common.model.SysRole">
+        SELECT r.id, r.type,r.name,r.permission, r.remark, r.create_by, r.create_time
+        FROM t_sys_role r WHERE r.id = #{id} and r.tenant_id = #{tenantId}
+    </select>
+
+    <select id="getRoleByName" resultType="com.ikas.ai.common.model.SysRole">
+        SELECT r.id,r.type, r.name,r.permission, r.remark, r.create_by, r.create_time
+        FROM t_sys_role r WHERE r.name = #{name} and r.tenant_id = #{tenantId}
+    </select>
+
+    <delete id="deleteRole" parameterType="long">
+        DELETE FROM t_sys_role WHERE id = #{id} and tenant_id = #{tenantId};
+        DELETE FROM t_sys_role_menu WHERE role_id = #{id} and tenant_id = #{tenantId};
+        DELETE FROM t_sys_user_role WHERE role_id = #{id} and tenant_id = #{tenantId};
+    </delete>
+
+    <delete id="deleteRoles" parameterType="java.util.List">
+        DELETE FROM t_sys_user_role
+        WHERE  tenant_id = #{tenantId} and role_id in
+        <foreach collection="list" item="id" open="(" close=")" separator="," index="">
+            #{id, jdbcType=INTEGER}
+        </foreach>;
+        DELETE FROM t_sys_role_menu
+        WHERE tenant_id = #{tenantId} and role_id in
+        <foreach collection="list" item="id" open="(" close=")" separator="," index="">
+            #{id, jdbcType=INTEGER}
+        </foreach>;
+        DELETE FROM t_sys_role
+        WHERE tenant_id = #{tenantId} and id in
+        <foreach collection="list" item="id" open="(" close=")" separator="," index="">
+            #{id, jdbcType=INTEGER}
+        </foreach>;
+    </delete>
+
+    <select id="getRoleListById" resultType="com.ikas.ai.common.model.SysRole">
+         select c.*
+         from t_sys_role c
+         left join t_sys_user_role b on c.id = b.role_id
+         where c.tenant_id = #{tenantId} and b.user_id = #{userId}
+    </select>
+
+    <!--插入用户和角色之间的关系-->
+    <insert id="insertUserRole">
+        insert into t_sys_user_role (user_id,role_id, tenant_id)
+        values
+        <foreach collection="roleIds" item="item" index="index" separator=",">
+            (#{userId},#{item},#{tenantId})
+        </foreach>
+    </insert>
+
+    <!--删除用户和角色之间的关系-->
+    <delete id="deleteRoleByUserId">
+        delete
+        from t_sys_user_role
+        where user_id = #{userId} and tenant_id = #{tenantId}
+    </delete>
+
+    <select id="getUsersByRoleId" parameterType="long" resultType="com.ikas.ai.common.model.SysUser">
+        select b.*
+        from t_sys_user_role a right join t_sys_user b on a.user_id = b.id
+        where a.role_id = #{roleId} and a.tenant_id = #{tenantId}
+    </select>
+
+    <select id="getRolesByUserId" resultType="com.ikas.ai.common.model.SysRole">
+        <if test="isAdmin!=null and isAdmin == true">
+            SELECT r.id, r.name, r.remark, r.create_by, r.create_time,r.update_time, false as isShare, r.type, permission, r.auth_range, r.datarule
+            FROM t_sys_role r
+            <where>
+                r.tenant_id = #{tenantId}
+                <if test="name != null and name!=''"> and r.name LIKE CONCAT('%',#{name},'%') </if>
+            </where>
+            order by r.update_time desc
+        </if>
+        <if test="isAdmin != null and isAdmin == false">
+            select distinct * from
+            (
+                SELECT r.id, r.name, r.remark, r.create_by, r.create_time,r.update_time, true as isShare, r.type, permission, r.auth_range, r.datarule
+                FROM t_sys_role r
+                <where>
+                    r.tenant_id = #{tenantId}
+                    <if test="name != null and name!=''"> and r.name LIKE CONCAT('%',#{name},'%') </if>
+                    <if test="userId != null"> and r.id in (select role_id from t_sys_user_role ur where ur.user_id = #{userId}) </if>
+                </where>
+                union
+                SELECT r.id, r.name, r.remark, r.create_by, r.create_time, r.update_time, false as isShare, r.type, permission, r.auth_range, r.datarule
+                FROM t_sys_role r
+                <where>
+                    r.tenant_id = #{tenantId}
+                    <if test="name != null and name!=''"> and r.name LIKE CONCAT('%',#{name},'%') </if>
+                    <if test="userName != null and userName!= ''"> and r.create_by = #{userName}</if>
+                </where>
+            ) tb order by update_time desc
+        </if>
+    </select>
+
+    <!--解除用户角色之间的关系-->
+    <delete id="unAuth">
+        delete from t_sys_user_role where tenant_id = #{tenantId} and role_id = #{roleId} and user_id in
+        <foreach collection="userIds" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+    </delete>
+
+    <!--角色管理用户-->
+    <insert id="setUserRole" >
+        insert into t_sys_user_role(user_id, role_id, tenant_id) values
+        <foreach collection="userIds" item="userId" index="index" separator=",">
+            (#{userId},#{roleId}, #{tenantId})
+        </foreach>
+    </insert>
+
+    <delete id="deleteAuth" parameterType="map">
+        delete from t_object_authorization_api where role_id = #{roleId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_dir where role_id = #{roleId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_file where role_id = #{roleId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_stream where role_id = #{roleId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_db where role_id = #{roleId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_detail where role_id = #{roleId} and tenant_id = #{tenantId};
+    </delete>
+</mapper>

@@ -1,0 +1,95 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.auth.dao.SysDepartDao">
+
+    <select id="selectDepartList" parameterType="com.ikas.ai.auth.model.dto.SysDepartQueryDTO"
+                                  resultType="com.ikas.ai.common.model.SysDepart">
+        select id, parent_id as parentId, depart_name  as departName ,org_code as orgCode, status, director_user as directorUser, mobile, depart_order as departOrder, remark
+        from t_sys_depart
+        <where>
+            tenant_id = #{tenantId}
+            <if test="departName!=null and departName!=''">
+                and depart_name like concat('%',#{departName},'%')
+            </if>
+            <if test="orgCode!=null and orgCode!=''">
+                and org_code like concat('%',#{orgCode},'%')
+            </if>
+        </where>
+        order by org_code
+    </select>
+
+	<select id="queryUserDeparts" resultType="com.ikas.ai.common.model.SysDepart">
+	   select * from t_sys_depart where id IN ( select org_id from t_sys_user where id = #{userId} and tenant_id = #{tenantId} )
+	</select>
+
+    <!-- 根据username查询所拥有的部门 -->
+    <select id="queryDepartsByUsername" parameterType="string" resultType="com.ikas.ai.common.model.SysDepart">
+        SELECT *
+        FROM t_sys_depart
+        WHERE id IN (
+            SELECT org_id
+            FROM sys_user_depart
+            WHERE user_id = (
+                SELECT id
+                FROM sys_user
+                WHERE username = #{username}
+            )
+        )
+    </select>
+
+    <!-- 根据部门Id查询,当前和下级所有部门IDS -->
+    <select id="getSubDepIdsByDepId" parameterType="long" resultType="long">
+		select id from t_sys_depart where  org_code like concat((select org_code from t_sys_depart where id = #{departId}),'%')
+	</select>
+
+    <!--根据部门编码获取我的部门下所有部门ids -->
+    <select id="getSubDepIdsByOrgCodes" resultType="java.lang.String">
+		select id from t_sys_depart where 1=1 and
+        <foreach collection="orgCodes" item="item" index="index"  open="(" separator="or" close=")">
+            org_code LIKE CONCAT(#{item},'%')
+        </foreach>
+	</select>
+     <!--根据parent_id查询下级部门-->
+    <select id="queryTreeListByPid" parameterType="object"  resultType="com.ikas.ai.common.model.SysDepart">
+        SELECT * FROM  t_sys_depart where  1=1
+        <choose>
+            <when test="parentId != null and parentId != ''">
+                AND parent_id =  #{parentId,jdbcType=VARCHAR}
+            </when>
+            <otherwise>
+                AND parent_id is null or parent_id=''
+            </otherwise>
+        </choose>
+        order by depart_order
+    </select>
+
+    <!-- 根据OrgCod查询公司信息 -->
+    <select id="queryCompByOrgCode" resultType="com.ikas.ai.common.model.SysDepart">
+		select * from t_sys_depart where  (parent_id is null or parent_id='') and org_code= #{orgCode,jdbcType=VARCHAR}
+	</select>
+
+    <!--根据部门id查询下级部门-->
+    <select id="queryDeptByPid" resultType="com.ikas.ai.common.model.SysDepart">
+        SELECT * FROM t_sys_depart
+                 where 1=1
+                   <if test="status!=null">
+                       and status = #{status}
+                   </if>
+                   <if test="parentId==null or parentId==''">
+                       AND (parent_id is null or parent_id = '')
+                   </if>
+                   <if test="parentId!=null and parentId!=''">
+                       AND parent_id = #{parentId,jdbcType=VARCHAR}
+                   </if>
+                 order by depart_order
+    </select>
+
+    <delete id="deleteAuth" parameterType="map">
+        delete from t_object_authorization_api where org_id = #{orgId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_dir where org_id = #{orgId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_file where org_id = #{orgId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_stream where org_id = #{orgId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_db where org_id = #{orgId} and tenant_id = #{tenantId};
+        delete from t_object_authorization_detail where org_id = #{orgId} and tenant_id = #{tenantId};
+    </delete>
+</mapper>

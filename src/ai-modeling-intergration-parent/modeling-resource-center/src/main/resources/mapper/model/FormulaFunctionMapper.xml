@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.components.dao.FormulaFunctionMapper">
+
+
+    <select id="getTypeList" resultType="String">
+        SELECT
+        DISTINCT(function_type)
+        FROM
+        t_model_formula_function
+        WHERE
+        use_state = 1
+    </select>
+
+
+</mapper>

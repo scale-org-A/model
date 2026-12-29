@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.resourcecenter.module.modelmarket.dao.ModelFileDao">
+
+
+    <select id="getProjectModelFileList" parameterType="com.ikas.ai.resourcecenter.module.modelmarket.model.ModelFile" resultType="com.ikas.ai.resourcecenter.module.modelmarket.model.ModelFile">
+        select mf.* from t_model_file mf inner join t_model m on(mf.model_id=m.id)
+        where 1=1
+        <if test="modelProjectId != null ">
+            and mf.model_project_id=#{modelProjectId}
+        </if>
+    </select>
+
+
+</mapper>

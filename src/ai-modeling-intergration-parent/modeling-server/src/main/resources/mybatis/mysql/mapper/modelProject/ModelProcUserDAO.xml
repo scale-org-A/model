@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ikas.ai.server.module.project.dao.ModelProcUserDAO">
+
+    <!-- 可根据自己的需求，是否要使用 -->
+    <resultMap type="com.ikas.ai.server.module.project.model.entity.ModelProcUser" id="modelProcUserMap">
+        <result property="id" column="id"/>
+        <result property="modelProjectId" column="model_project_id"/>
+        <result property="userId" column="user_id"/>
+        <result property="type" column="use_type"/>
+        <result property="createTime" column="create_time"/>
+        <result property="updateTime" column="update_time"/>
+        <result property="creator" column="creator"/>
+    </resultMap>
+
+    <select id="listPage" resultType="com.ikas.ai.server.module.project.model.entity.ModelProjectJoinProcDef">
+        SELECT p.*,u.type, COUNT(d.id) procDefCount FROM t_model_project p LEFT join t_model_proc_def d
+        ON p.id = d.model_project_id
+        LEFT JOIN
+        t_model_proc_user u
+        ON p.id = u.model_project_id
+        where u.user_id = #{userId}
+        <if test="name != null and name != ''">
+            AND p.name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <choose>
+            <when test="type != null and type==1">
+                AND u.type=#{type}
+            </when>
+            <otherwise>
+                AND u.type in (2,3)
+            </otherwise>
+        </choose>
+
+        GROUP BY p.id order by id ASC
+    </select>
+
+    <select id="userPageList" resultType="com.ikas.ai.server.module.project.model.entity.ModelProjectUserJoinUser">
+        SELECT pu.id, u.id as user_id, u.user_name, u.real_name, group_concat(r.`name`) as role_name, pu.type
+        FROM t_model_proc_user pu
+                 left join t_sys_user u on pu.user_id = u.id
+                 LEFT JOIN t_sys_user_role ur ON u.id = ur.user_id
+                 LEFT JOIN t_sys_role r on ur.role_id = r.id
+        WHERE pu.model_project_id = #{modelProjectId}
+        GROUP BY pu.id
+    </select>
+
+    <select id="modelProjectList"
+            resultType="com.ikas.ai.server.module.project.model.entity.ModelProjectJoinModelProUser">
+        SELECT t.*, u.type
+        FROM t_model_project t
+                 left join
+             t_model_proc_user u
+             on t.id = u.model_project_id
+        where u.user_id = #{userId}
+    </select>
+
+    <select id="modelProject"
+            resultType="com.ikas.ai.server.module.project.model.entity.ModelProjectJoinModelProUser">
+        SELECT t.*, u.type
+        FROM t_model_project t
+                 left join
+             t_model_proc_user u
+             on t.id = u.model_project_id
+        where u.user_id = #{userId} and t.id = #{projectId} limit 1
+    </select>
+
+    <delete id="deleteByModelProjectId" parameterType="com.ikas.ai.server.module.project.model.entity.ModelProcUser">
+        delete
+        from t_model_proc_user
+        where model_project_id = #{modelProjectId}
+    </delete>
+
+    <select id="selectAdminList" resultType="java.lang.String">
+        SELECT COALESCE(su.real_name, su.user_name) AS real_name
+        FROM t_model_proc_user u
+                 LEFT JOIN t_sys_user su ON su.id = u.user_id
+        WHERE model_project_id = #{modelProjectId} and type = 1
+    </select>
+</mapper>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.auth.dao.SysTenantMenuDao">
+
+
+    <select id="selectListByTenantId" parameterType="long" resultType="com.ikas.ai.auth.model.SysTenantMenu">
+        select id, tenant_id, menu_id from t_sys_tenant_menu where tenant_id = #{tenantId}
+    </select>
+
+    <select id="selectButtonList" parameterType="long" resultType="com.ikas.ai.common.model.SysPermission">
+        select id, name from t_sys_menu where type = 2 and pid = #{menuId};
+    </select>
+
+</mapper>

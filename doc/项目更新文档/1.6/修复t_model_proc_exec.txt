@@ -1,0 +1,12 @@
+update
+	t_model_proc_node_exec exe
+set
+	type =(
+	SELECT
+		type
+	from
+		t_model_proc_instance mpi
+	where
+		mpi.id = exe.model_proc_instance_id)
+where
+	exe.`type` is null;

@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.ikas.ai.server.module.flow.clickHouseDao.ClickhouseDAO">
+
+    <sql id="values">
+        <foreach item="item" collection="list" separator=",">
+            (
+                <foreach collection="columns" item="columnItem" separator=",">
+                    #{item.${columnItem}}
+                </foreach>
+            )
+        </foreach>
+    </sql>
+
+    <!-- clickhouse 动态表动态插入-->
+    <insert id="batchInsert" parameterType="java.util.HashMap">
+        INSERT INTO ${tableName} (
+        <foreach collection="columns" item="columnItem" separator=",">
+            `${columnItem}`
+        </foreach>)
+        VALUES
+        <include refid="values"></include>
+    </insert>
+
+
+    <insert id="batchInsertList" parameterType="java.util.HashMap">
+        INSERT INTO ${tableName} (
+        <foreach collection="columns" item="columnItem" separator=",">
+            `${columnItem}`
+        </foreach>)
+        VALUES
+        <foreach item="item" collection="list" separator=",">
+            (
+            <foreach collection="item" item="columnItem" separator=",">
+                #{columnItem}
+            </foreach>
+            )
+        </foreach>
+    </insert>
+
+    <!-- 类型必须使用linkedHashMap, 保持列数据有序 -->
+    <select id="selectData" resultType="java.util.LinkedHashMap" parameterType="java.util.HashMap">
+        SELECT * FROM ${tableName} WHERE id >= #{start} and #{end} > id ORDER BY id ASC
+    </select>
+
+    <!-- 类型必须使用linkedHashMap, 保持列数据有序 -->
+    <select id="selectDataByColumns" resultType="java.util.LinkedHashMap" parameterType="java.util.HashMap">
+        SELECT
+        <foreach collection="columns" item="columnItem" separator="," open=" " close=" ">
+            `${columnItem}`
+        </foreach>
+        FROM ${tableName} WHERE id >= #{start} and #{end} > id ORDER BY id ASC
+    </select>
+
+    <!-- 类型必须使用linkedHashMap, 保持列数据有序 -->
+    <select id="selectAllData" resultType="java.util.LinkedHashMap" parameterType="java.util.HashMap">
+        SELECT * FROM ${tableName} ORDER BY id ASC
+    </select>
+
+    <select id="countTotal" resultType="long">
+        select count(1) from ${tableName}
+        <where>
+            1=1
+            <if test="param != null">
+                and
+                <foreach collection="param.entrySet()" item="value" index="key" separator="and">
+                    ${key} = #{value}
+                </foreach>
+            </if>
+        </where>
+    </select>
+</mapper>

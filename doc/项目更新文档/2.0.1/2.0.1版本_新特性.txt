@@ -1,0 +1,27 @@
+1.更新算法配置表
+delete from t_node_config_template where model_proc_node_type_name ='stable_condition_identification'
+
+INSERT INTO t_node_config_template (id, model_proc_node_type_id, model_proc_node_type_name, param_cn_name, param_name, param_index, param_type, input_type, default_value, null_able, remark) VALUES(12801, 128, 'stable_condition_identification', '逻辑操作符', 'logical_operator', 1, 'str', 1, 'and', 0, 'and=满足全部条件
+or=满足任意一个条件');
+INSERT INTO t_node_config_template (id, model_proc_node_type_id, model_proc_node_type_name, param_cn_name, param_name, param_index, param_type, input_type, default_value, null_able, remark) VALUES(12802, 128, 'stable_condition_identification', '满足条件个数', 'least_count', 2, 'int', 1, '1', 0, 'start_logical_operator为or的时候，满足任意条件的个数');
+INSERT INTO t_node_config_template (id, model_proc_node_type_id, model_proc_node_type_name, param_cn_name, param_name, param_index, param_type, input_type, default_value, null_able, remark) VALUES(12803, 128, 'stable_condition_identification', '条件表达式', 'conditions', 3, 'str', 1, NULL, 0, 'json数组
+[
+{
+    "left":  "column1",    //左操作数
+    "operator": ">",       // 运算符仅限使用>,<,>=,<=,== 
+    "right": "column2" , //右操作数
+"condition_limit": int // 波动幅值
+},
+{
+    "left":  "column3",
+    "operator": ">=",
+   "right": "column4",
+"condition_limit": int // 波动幅值
+}
+]');
+INSERT INTO t_node_config_template (id, model_proc_node_type_id, model_proc_node_type_name, param_cn_name, param_name, param_index, param_type, input_type, default_value, null_able, remark) VALUES(12804, 128, 'stable_condition_identification', '稳态启动时长', 'time_duration', 4, 'int', 1, '0', 0, '稳态启动时长：满足有效阈值后，开始计时， 单位为秒，达到稳态启动时长后，进行稳态判断');
+INSERT INTO t_node_config_template (id, model_proc_node_type_id, model_proc_node_type_name, param_cn_name, param_name, param_index, param_type, input_type, default_value, null_able, remark) VALUES(12805, 128, 'stable_condition_identification', '采集时长', 'seq_len', 5, 'int', 1, '0', 0, '采集数据时长：从满足稳态启动时长后，开始采集稳态数据，单位为秒，超过采集数据时长就停止往稳态数据输出端口输出数据，设置为-1时，不限制采集数据时长，默认设置为0，不采集输出');
+INSERT INTO t_node_config_template (id, model_proc_node_type_id, model_proc_node_type_name, param_cn_name, param_name, param_index, param_type, input_type, default_value, null_able, remark) VALUES(12806, 128, 'stable_condition_identification', '随机种子', 'cache_id', 6, 'str', 1, NULL, 0, '随机种子');
+
+
+	

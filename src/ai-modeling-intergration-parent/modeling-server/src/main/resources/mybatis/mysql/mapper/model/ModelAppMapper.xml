@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.server.module.model.dao.ModelAppDao">
+
+    <!-- 批量更新 -->
+    <update id="updateModelAppConfigBatch"
+            parameterType="com.ikas.ai.server.module.model.model.dto.ModelAppConfig">
+        UPDATE t_model_app
+        SET config_json = CASE id
+        <foreach collection="list" item="item" separator="" index="">
+            WHEN #{item.id} THEN #{item.configJson}
+        </foreach>
+        END
+        ,
+        mode = CASE id
+        <foreach collection="list" item="item" separator="" index="">
+            WHEN #{item.id} THEN #{item.mode}
+        </foreach>
+        END
+        ,
+        calc_type = CASE id
+        <foreach collection="list" item="item" separator="" index="">
+            WHEN #{item.id} THEN #{item.calcType}
+        </foreach>
+        END
+        WHERE id IN
+        <foreach collection="list" item="item" open="(" close=")" separator="," index="">
+            #{item.id}
+        </foreach>
+    </update>
+
+
+    <select id="getProcessRunStatusTimeOutList" resultType="com.ikas.ai.server.module.model.model.ModelApp">
+        SELECT *
+        FROM t_model_app
+        WHERE STATUS = #{status} and type=#{type}
+          AND date_sub(NOW(), interval 1 MINUTE) > last_run_time
+    </select>
+
+    <select id="getListByTenantId" resultType="com.ikas.ai.server.module.model.model.entity.SysTenantResource">
+        select * from t_sys_tenant_resource where tenant_id = #{tenantId}
+    </select>
+
+    <select id="getDefaultResourceByTenantId" resultType="com.ikas.ai.server.module.model.model.entity.SysTenantResource">
+        select * from t_sys_tenant_resource where tenant_id = #{tenantId} and type = #{type}
+    </select>
+</mapper>

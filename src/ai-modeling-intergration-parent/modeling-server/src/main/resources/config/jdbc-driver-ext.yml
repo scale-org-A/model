@@ -1,0 +1,70 @@
+#EXAPLE:
+#  db-type: "example"
+#  name: "example"
+#  literal-quote: "'"
+#  identifier-quote: "`"
+#  driver-class: "com.example.jdbc.Driver" # optional
+#  url-prefix: "jdbc:example://" # optional
+#  sql-dialect: "datart.data.provider.calcite.dialect.ExampleSqlDialectSupport"  # optional
+#  identifier-end-quote: "`"  # optional
+#  literal-end-quote: "'"  # optional
+#  identifier-escaped-quote: "`"  # optional
+#  adapter-class: 'datart.data.provider.jdbc.adapters.ExampleDataProviderAdapter'  # optional
+#  quote-identifiers: true  # optional
+#  support-sql-limit: true  # optional
+#
+
+IMPALA:
+  db-type: "impala"
+  name: "impala"
+  driver-class: "com.cloudera.impala.jdbc41.Driver"
+  literal-quote: "'"
+  identifier-quote: "`"
+  adapter-class: "datart.data.provider.jdbc.adapters.ImpalaDataProviderAdapter"
+  url-prefix: "jdbc:impala://"
+  sql-dialect: "datart.data.provider.calcite.dialect.ImpalaSqlDialectSupport"
+
+
+ORACLE:
+  quote-identifiers: false
+
+DORIS:
+  db-type: "doris"
+  name: "doris"
+  driver-class: "com.mysql.cj.jdbc.Driver"
+  literal-quote: "'"
+  identifier-quote: "`"
+  adapter-class: "datart.data.provider.jdbc.adapters.DorisDataProviderAdapter"
+  url-prefix: "jdbc:mysql://"
+
+STARROCKS:
+  db-type: "starrocks"
+  name: "starrocks"
+  driver-class: "com.mysql.cj.jdbc.Driver"
+  literal-quote: "'"
+  identifier-quote: "`"
+  adapter-class: "datart.data.provider.jdbc.adapters.StarRocksDataProviderAdapter"
+  url-prefix: "jdbc:mysql://"
+
+TDENGINE2:
+  db-type: "TDENGINE2"
+  name: "TDENGINE2"
+  driver-class: "com.taosdata.jdbc.rs.RestfulDriver"
+  url-prefix: "jdbc:TAOS-RS://"
+  literal-quote: "`"
+  identifier-quote: "`"
+  literal-end-quote: "`"
+  identifier-end-quote: "`"
+  sql-dialect: "com.ikas.ai.common.dataprovider.calcite.dialect.TDengineSqlStdOperatorSupport"
+
+TDENGINE3:
+  db-type: "TDENGINE3"
+  name: "TDENGINE3"
+  driver-class: "com.taosdata.jdbc.TSDBDriver"
+  url-prefix: "jdbc:TAOS://"
+  adapter-class: "com.ikas.ai.server.module.dataprovider.jdbc.adapters.TDengineDataProviderAdapter"
+  literal-quote: "`"
+  identifier-quote: "`"
+  literal-end-quote: "`"
+  identifier-end-quote: "`"
+  sql-dialect: "com.ikas.ai.common.dataprovider.calcite.dialect.TDengineSqlStdOperatorSupport"

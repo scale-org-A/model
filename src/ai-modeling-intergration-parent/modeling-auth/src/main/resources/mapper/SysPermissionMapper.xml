@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.ikas.ai.auth.dao.SysPermissionDao" >
+  <resultMap id="BaseResultMap" type="com.ikas.ai.common.model.SysPermission">
+      <!--
+        WARNING - @mbg.generated
+      -->
+      <result column="id" property="id" jdbcType="BIGINT"/>
+      <result column="code" property="code" jdbcType="VARCHAR"/>
+      <result column="name" property="name" jdbcType="VARCHAR"/>
+      <result column="permissions" property="permissions" jdbcType="VARCHAR"/>
+      <result column="menu_level" property="menuLevel" jdbcType="INTEGER"/>
+      <result column="pid" property="pid" jdbcType="BIGINT"/>
+      <result column="icon" property="icon" jdbcType="VARCHAR"/>
+      <result column="orderby" property="orderby" jdbcType="INTEGER"/>
+      <result column="url" property="url" jdbcType="VARCHAR"/>
+      <result column="type" property="type" jdbcType="INTEGER"/>
+      <result column="hidden" property="hidden" jdbcType="INTEGER"/>
+      <result column="redirect" property="redirect" jdbcType="VARCHAR"/>
+  </resultMap>
+
+    <!--通过角色查询权限信息-->
+    <select id="findPermissionByRole" resultType="com.ikas.ai.common.model.SysPermission">
+        select b.id, b.code, b.name, b.permissions, b.menu_level,
+               b.pid, b.icon, b.orderby, b.url, b.type, b.hidden, b.redirect, b.component
+        from t_sys_role_menu a right join t_sys_menu b on a.menu_id = b.id
+        <where>
+            a.tenant_id = #{tenantId}
+            and a.role_id in
+            <foreach collection="roleIds" item="roleId" open="(" close=")" separator=",">
+                #{roleId}
+            </foreach>
+        </where>
+    </select>
+
+    <!--根据角色id删除权限-->
+    <delete id="deletePermissionByRoleId">
+        delete from t_sys_role_menu
+        where role_id = #{roleId} and tenant_id = #{tenantId}
+    </delete>
+
+    <!--批量给角色设置权限-->
+    <insert id="setAuth" parameterType="com.ikas.ai.auth.model.vo.RoleAuthVO">
+        insert into t_sys_role_menu (role_id,menu_id,tenant_id)
+        values
+        <foreach collection="menuIdList" item="item" index="index" separator=",">
+            (#{roleId},#{item}, #{tenantId})
+        </foreach>
+    </insert>
+
+    <select id="getAllResource" parameterType="long" resultMap="BaseResultMap">
+        select b.id, b.code, b.name, b.permissions,
+               b.menu_level, b.pid, b.icon, b.orderby,
+               b.url, b.type, b.hidden, b.redirect, b.component
+        from t_sys_menu b
+        where b.type != 2 and b.tenant_id = #{tenantId}
+        order by type, orderby
+    </select>
+
+    <!--通过用户名查找对应的资源-->
+    <select id="getResourceByUserName" resultMap="BaseResultMap">
+        select distinct
+              t3.id, t3.code, t3.name, t3.permissions, t3.menu_level,
+              t3.pid, t3.icon, t3.orderby, t3.url, t3.type, t3.hidden, t3.redirect, t3.component
+         from t_sys_menu t3
+         left join t_sys_role_menu t2 on t3.id = t2.menu_id
+         left join t_sys_user_role t1 on t2.role_id = t1.role_id
+         where t1.tenant_id = #{tenantId} and t1.user_id = #{userId}
+    </select>
+
+    <select id="selectRoleIdsByPermId" resultType="long">
+        select role_id from t_sys_role_menu where menu_id = #{menuId} and tenant_id = #{tenantId}
+    </select>
+
+    <!--批量删除角色与权限表之间的关联数据-->
+    <delete id="deleteRolePermByIds" parameterType="list">
+        delete from t_sys_role_menu where menu_id in
+        <foreach collection="list" item="item" index="index" open="(" separator="," close=")">
+            #{item}
+        </foreach>
+    </delete>
+
+    <!--递归查询菜单-->
+    <select id="recursionDeleteIds" parameterType="long" resultType="long">
+          SELECT id FROM (
+            SELECT id, pid FROM t_sys_menu WHERE pid = #{id}
+            UNION ALL
+            SELECT t.id, t.pid FROM t_sys_menu t JOIN ( SELECT id, pid FROM t_sys_menu WHERE pid = #{id} ) p ON t.pid = p.id
+          ) q
+    </select>
+
+    <select id="selectMenuAllByTenant" parameterType="long" resultType="com.ikas.ai.common.model.SysPermission">
+        select b.id, b.code,b.name,b.permissions, b.menu_level, b.pid, b.orderby,b.url, b.type, b.hidden, b.component
+        from t_sys_menu b left join t_sys_tenant_menu a on b.id = a.menu_id
+        where a.tenant_id = #{tenantId}
+    </select>
+
+    <select id="selectMenuListByTenant" resultType="com.ikas.ai.common.model.SysPermission">
+        select
+        b.id, b.code,b.name,b.permissions, b.menu_level, b.pid, b.orderby,b.url, b.type, b.hidden, b.component
+        from t_sys_menu b inner join t_sys_tenant_menu a on b.id = a.menu_id
+        where a.tenant_id = #{tenantId}
+        union
+        select
+        distinct
+        b.id, b.code,b.name,b.permissions, b.menu_level, b.pid, b.orderby,b.url, b.type, b.hidden, b.component
+        from t_sys_role_menu a inner join t_sys_menu b on a.menu_id = b.id
+        inner join t_sys_tenant_menu c on a.menu_id = c.menu_id
+        where a.role_id = #{roleId} and c.tenant_id = #{tenantId}
+    </select>
+
+</mapper>

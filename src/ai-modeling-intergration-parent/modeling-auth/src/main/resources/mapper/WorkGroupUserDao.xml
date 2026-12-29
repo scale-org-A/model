@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.ikas.ai.auth.dao.WorkGroupUserDao">
+
+    <resultMap type="com.ikas.ai.common.model.WorkGroupUser" id="SysWorkGroupUserMap">
+        <result property="id" column="id" jdbcType="INTEGER"/>
+        <result property="workGroupId" column="work_group_id" jdbcType="INTEGER"/>
+        <result property="userId" column="user_id" jdbcType="INTEGER"/>
+        <result property="userName" column="user_name" jdbcType="VARCHAR"/>
+        <result property="tenantId" column="tenant_id" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 批量插入 -->
+    <insert id="insertBatch" parameterType="com.ikas.ai.common.model.WorkGroupUser">
+        insert into ai_model.t_sys_work_group_user(id, work_group_id, user_id, user_name,real_name, tenant_id)
+        values
+        <foreach collection="entities" item="entity"  separator=",">
+           (#{entity.id}, #{entity.workGroupId}, #{entity.userId}, #{entity.userName}, #{entity.realName}, #{entity.tenantId})
+        </foreach>
+    </insert>
+
+    <!--批量更新数据-->
+    <update id="updateBatch" parameterType="list">
+        <foreach collection="list" item="entity" separator=";">
+            update ai_model.t_sys_work_group_user
+            set work_group_id = #{entity.workGroupId},
+             user_id = #{entity.userId},
+             user_name = #{entity.userName},
+             tenant_id = #{entity.tenantId}
+             where id = #{entity.id}
+        </foreach>
+    </update>
+
+    <!-- 批量插入或按主键更新 -->
+    <insert id="insertOrUpdateBatch" keyProperty="id" useGeneratedKeys="true">
+        insert into ai_model.t_sys_work_group_user(work_group_id, user_id, user_name, tenant_id)
+        values
+        <foreach collection="entities" item="entity" separator=",">
+            (#{entity.workGroupId}, #{entity.userId}, #{entity.userName}, #{entity.tenantId})
+        </foreach>
+        on duplicate key update
+         work_group_id = values(work_group_id) , user_id = values(user_id) , user_name = values(user_name) , tenant_id = values(tenant_id)
+    </insert>
+
+    <select id="selectByWorkGroupId" resultType="com.ikas.ai.common.model.WorkGroupUser">
+        select * from t_sys_work_group_user where work_group_id = #{workGroupId}
+    </select>
+
+</mapper>
+

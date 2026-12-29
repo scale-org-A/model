@@ -1,0 +1,1 @@
+ALTER TABLE `t_mete_analysis_scheme` ADD `analysis_type` tinyint(1) comment '统计类型，0： 通用点名， 1： 时间颗粒';
